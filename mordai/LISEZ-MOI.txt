@@ -1,0 +1,6 @@
+MORDAI RONCENOIR — ASSISTANT TACTIQUE V1
+Test PC : décompresser le ZIP, puis ouvrir index.html dans Brave.
+Publication : dans le dépôt DnD-Combat, créer un sous-dossier mordai/ et téléverser index.html, manifest.webmanifest, sw.js et les deux icônes. Ne pas remplacer Gerald ni Temari. L'adresse attendue, après publication, est https://syxryx-dev.github.io/DnD-Combat/mordai/.
+iPad : Safari, ouvrir l'adresse, Partager, Sur l'écran d'accueil. Ouvrir une première fois en ligne, puis tester en mode avion. Sauvegarde locale indépendante.
+Règles maison : Hand Crossbow à la place de Light Crossbow; Needle of Mending = dague +1; Lame tueuse +2, CON DC = 8 + proficiency + DEX (14 actuel). Après une touche, activation volontaire. Le compteur doit être initialisé par le MJ (5 = chargée, 0 = déchargée). Les HP restants de la cible et le résultat du save sont résolus par le MJ.
+Aucun compteur de munitions ni de consommables. Vérifier leur disponibilité dans D&D Beyond.

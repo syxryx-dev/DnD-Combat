@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171c24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Mordai — Assistant tactique</title>
+<style>
+:root{color-scheme:dark;--bg:#171c24;--panel:#242d39;--border:#445060;--accent:#e6c58a;--muted:#c1c9d4;--green:#9ee6b7;--red:#ffa9a6}
+*{box-sizing:border-box}
+body{background:var(--bg);color:#eee;font:16px system-ui,sans-serif;max-width:1040px;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{margin:4px 0 18px} h1{font-size:27px;margin:0 0 6px}h2{font-size:20px;color:var(--accent);margin:0 0 12px}h3{font-size:16px;margin:12px 0 8px}p{margin:8px 0 12px;line-height:1.45}small,.muted{color:var(--muted);line-height:1.4}
+section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid section{margin:0}
+button,select,input{font:inherit;border-radius:7px;border:1px solid #667588;background:#344256;color:white;min-height:44px;padding:9px 12px}button{cursor:pointer;touch-action:manipulation;text-align:left}button:disabled{opacity:.4;cursor:default}button.primary{background:#34654d;border-color:#559674}button.danger{background:#663938;border-color:#a66a65}button.alt{background:#514565;border-color:#79698f}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.buttons>button{flex:0 1 auto}
+label{display:block;margin:7px 0;line-height:1.4}label.check{display:flex;gap:10px;align-items:center;min-height:44px;margin:2px 0}input[type=checkbox]{width:21px;height:21px;min-height:0;accent-color:#bd9a56;flex-shrink:0}label[hidden], [hidden]{display:none!important}
+select{max-width:100%;width:auto}input[type=number]{width:100px} .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.stats{display:flex;gap:11px;flex-wrap:wrap;margin:12px 0}.stat{background:#1b232e;border-radius:8px;padding:10px 12px;flex:1 1 112px}.stat small{display:block}.stat strong{font-size:20px;display:block;margin-top:3px}
+.progress{height:10px;border-radius:8px;background:#121921;overflow:hidden;margin:10px 0}.progress>div{height:100%;background:#67b589}.green{color:var(--green)}.warn{color:var(--accent)}.red{color:var(--red)}.pill{font-size:12px;border:1px solid #647489;border-radius:99px;padding:4px 8px;white-space:nowrap}.title-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.preview{background:#18212c;border:1px solid #596c80;border-radius:9px;padding:14px;margin:12px 0}.formula{font-size:22px;font-weight:700;overflow-wrap:anywhere;margin:4px 0 10px}.detail{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:4px 0}.hint{font-size:14px;line-height:1.4;margin:5px 0 12px}.success-panel{border-left:3px solid #78c99b;padding:10px 12px;background:#20372e;border-radius:5px;margin:12px 0}.rule-list{padding-left:22px;line-height:1.5;color:#c1c9d4}details{margin-top:10px}summary{cursor:pointer;color:var(--accent);min-height:40px;padding:9px 0}
+#log{white-space:pre-wrap;font-size:14px;line-height:1.5;max-height:300px;overflow:auto}hr{border:0;border-top:1px solid var(--border);margin:14px 0}.actionline{display:flex;gap:8px;flex-wrap:wrap}.actionline button{flex:1 1 140px;text-align:center}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.formula{font-size:19px}section{padding:13px}.buttons>button{flex-grow:1}}
+</style>
+</head>
+<body>
+<header><h1>Mordai Roncenoir · Rogue Assassin 7</h1><div class="muted">Tiefling · Règles 2014 · Assistant tactique V1</div></header>
+<main id="app"></main>
+<script>
+"use strict";
+const C={maxHP:46,hd:7,hdDie:8,dex:3,str:1,con:0,cha:2,prof:3,ac:14,speed:30,sneak:4};
+const W={
+ handcross:{name:"Hand Crossbow",die:6,ranged:true,range:"30/120 ft"},
+ shortbow:{name:"Shortbow",die:6,ranged:true,two:true,range:"80/320 ft"},
+ dagger1:{name:"Dagger 1",die:4,light:true,finesse:true,thrown:true,range:"20/60 ft"},
+ dagger2:{name:"Dagger 2",die:4,light:true,finesse:true,thrown:true,range:"20/60 ft"},
+ killer:{name:"Lame tueuse +2",die:4,magic:2,light:true,finesse:true,thrown:true,range:"20/60 ft"},
+ needle:{name:"Needle of Mending +1",die:4,magic:1,light:true,finesse:true,thrown:true,range:"20/60 ft"},
+ short:{name:"Shortsword",die:6,light:true,finesse:true},
+ unarmed:{name:"Unarmed Strike",die:0,type:"Bludgeoning"}
+};
+const KEY="mordai-tactical-v1",$=id=>document.getElementById(id);
+const initial=()=>({hp:C.maxHP,temp:0,hd:C.hd,dead:false,stable:false,ds:0,df:0,round:1,turnEnded:false,action:"",bonus:"",reaction:"",attackLeft:0,attackStarted:false,ownSneak:false,offSneak:false,crossReady:false,dualReady:[],main:"handcross",off:"none",weapon:"handcross",mode:"normal",thrown:false,adv:false,dis:false,ally:false,notActed:false,surprise:false,wantSneak:true,hood:false,rebukeReady:true,darknessReady:true,concentration:"",darkness:0,checks:[],charge:null,killPending:false,powerPending:false,last:"",log:[],restOpen:false});
+let s=initial(),undo=null;
+try{const z=JSON.parse(localStorage.getItem(KEY)||"null");if(z&&typeof z==="object")s={...s,...z}}catch{}
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=id=>{const v=Number($(id)?.value);return Number.isSafeInteger(v)&&v>=0?v:NaN};
+const canAct=()=>s.hp>0&&!s.dead;
+const own=()=>canAct()&&!s.turnEnded;
+const bonusFree=()=>own()&&!s.bonus;
+const equipped=()=>[...new Set([s.main,s.off,"unarmed"].filter(w=>W[w]))];
+const handFree=()=>s.main==="none"||s.off==="none";
+const canLoad=()=>equipped().includes("handcross")&&handFree();
+const dual=()=>W[s.main]?.light&&W[s.off]?.light&&s.main!==s.off;
+const names={normal:"Action",cross:"Crossbow Expert",dual:"Two-Weapon Fighting",reaction:"Opportunity Attack (tour adverse)",reactionOwn:"Opportunity Attack (mon tour)"};
+const saveDC=()=>8+C.prof+C.cha, bladeDC=()=>8+C.prof+C.dex;
+const reactionMode=()=>s.mode==="reaction"||s.mode==="reactionOwn";
+function elig(m){if(m==="normal")return own()&&s.attackLeft>0;
+ if(m==="reaction")return canAct()&&!s.reaction;
+ if(m==="reactionOwn")return own()&&!s.reaction;
+ if(!bonusFree())return false;
+ if(m==="cross")return s.crossReady&&canLoad();
+ if(m==="dual")return s.dualReady.some(w=>equipped().includes(w)&&W[w]?.light);
+ return false}
+function options(){let a=equipped();if(s.mode==="cross")return a.filter(w=>w==="handcross"&&handFree());if(s.mode==="dual")return a.filter(w=>s.dualReady.includes(w)&&W[w]?.light);if(reactionMode())a=a.filter(w=>!W[w].ranged);else a=a.filter(w=>w!=="handcross"||handFree());return a}
+function clearAttack(){Object.assign(s,{thrown:false,adv:false,dis:false,ally:false,notActed:false,surprise:false,wantSneak:true})}
+function clearResult(){s.killPending=false;s.powerPending=false;s.last=""}
+function normalize(){if(s.main!=="none"&&!W[s.main])s.main="none";if(s.off!=="none"&&(!W[s.off]||s.off===s.main||W[s.main]?.two||W[s.off]?.two||s.off==="unarmed"))s.off="none";
+ if(s.mode!=="normal"&&!elig(s.mode))s.mode="normal";const a=options();if(!a.includes(s.weapon)){s.weapon=a[0]||"unarmed";clearAttack()}if(!W[s.weapon]?.thrown||reactionMode())s.thrown=false;
+ if(s.notActed===false)s.surprise=false;s.hp=Math.max(0,Math.min(C.maxHP,s.hp))}
+function save(){normalize();try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}render()}
+function checkpoint(){undo=JSON.stringify(s)}
+function log(m){s.log.unshift("Tour "+s.round+" — "+m);s.log=s.log.slice(0,120)}
+function change(fn,m){checkpoint();fn();if(m)log(m);save()}
+function undoLast(){if(!undo)return;s=JSON.parse(undo);undo=null;save()}
+function endConcentration(){s.concentration="";s.darkness=0;s.checks=[]}
+function tick(r){if(s.darkness){s.darkness=Math.max(0,s.darkness-r);if(!s.darkness&&s.concentration==="Darkness"){endConcentration();log("Darkness : durée écoulée.")}}}
+function resetTactical(){Object.assign(s,{round:1,turnEnded:false,action:"",bonus:"",reaction:"",attackLeft:0,attackStarted:false,ownSneak:false,offSneak:false,crossReady:false,dualReady:[],mode:"normal",restOpen:false});clearAttack();clearResult();s.weapon=s.main}
+function finishTurn(){if(s.turnEnded||s.dead)return;change(()=>{s.turnEnded=true;s.mode="normal";clearAttack();clearResult()},"Fin du tour de Mordai. Sneak Attack possible sur un tour adverse avec Reaction libre.")}
+function nextTurn(){if(s.dead)return;change(()=>{tick(1);s.round++;Object.assign(s,{turnEnded:false,action:"",bonus:"",reaction:"",attackLeft:0,attackStarted:false,ownSneak:false,offSneak:false,crossReady:false,dualReady:[],mode:"normal",restOpen:false});clearAttack();clearResult();s.weapon=s.main},"Nouveau tour.")}
+function combatReset(){if(!confirm("Terminer le combat ? Les HP, la recharge et les sorts utilisés sont conservés."))return;change(resetTactical,"Fin du combat. Ressources conservées.")}
+function rest(long){if(!canAct()){alert("Repos à valider avec le MJ à 0 HP.");return}if(!confirm(long?"Confirmer Long Rest ?":"Confirmer Short Rest ?"))return;change(()=>{resetTactical();endConcentration();s.restOpen=!long;if(long){s.hp=C.maxHP;s.temp=0;s.hd=Math.min(C.hd,s.hd+Math.floor(C.hd/2));s.rebukeReady=true;s.darknessReady=true;s.ds=s.df=0;s.stable=false;}},long?"Long Rest : HP, +3 Hit Dice maximum et sorts raciaux récupérés. Lame tueuse inchangée.":"Short Rest : Hit Dice disponibles; sorts raciaux non rechargés.")}
+function elapsed(){const m=n("minutes");if(!m)return;change(()=>tick(m*10),m+" minute(s) écoulée(s).")}
+function equip(hand,w){if(w!=="none"&&!W[w])return;change(()=>{s[hand]=w;if(hand==="main"&&W[w]?.two)s.off="none";if(hand==="off"&&w!=="none"&&W[s.main]?.two)s.main="none";s.mode="normal";s.weapon=s.main;clearAttack()})}
+function startAttack(){if(!own()||s.action)return;change(()=>{s.action="Attack";s.attackStarted=true;s.attackLeft=1;s.mode="normal";s.weapon=s.main;clearAttack();s.restOpen=false},"Attack Action — 1 attaque.")}
+function act(a){if(!own()||s.action)return;change(()=>{s.action=a;s.restOpen=false},a)}
+function bonus(a){if(!bonusFree())return;change(()=>{s.bonus=a;s.mode="normal";clearAttack();s.restOpen=false},a+" — Bonus Action.")}
+function hood(){if(!own()||s.action)return;change(()=>{s.hood=!s.hood;s.action=s.hood?"Relever capuche":"Abaisser capuche"},"Cloak of Elvenkind : capuche "+(s.hood?"relevée.":"abaissée."))}
+function darkness(){if(!own()||s.action||!s.darknessReady)return;change(()=>{endConcentration();s.action="Darkness";s.darknessReady=false;s.concentration="Darkness";s.darkness=100;},"Darkness : sphère de 15 ft, portée 60 ft, concentration jusqu’à 10 min.")}
+function externalConc(){if(!own()||s.action)return;change(()=>{endConcentration();s.action="Objet / Action + concentration";s.concentration="Effet externe (MJ)"},"Action + concentration externe validée par le MJ.")}
+function stopConc(){if(!s.concentration)return;change(endConcentration,"Concentration terminée.")}
+function prepare(m){if(!elig(m))return;change(()=>{s.mode=m;s.weapon=options()[0]||"unarmed";clearAttack()})}
+function selectWeapon(w){if(!options().includes(w))return;s.weapon=w;clearAttack();save()}
+function setCheck(k,v){s[k]=v;if(k==="surprise"&&v)s.notActed=true;if(k==="notActed"&&!v)s.surprise=false;save()}
+function attackDetails(crit=false){
+ const w=W[s.weapon]||W.unarmed,unarmed=s.weapon==="unarmed",ranged=w.ranged||s.thrown;
+ const adv=!!(s.adv||s.notActed),dis=!!s.dis,net=adv===dis?"normal":adv?"adv":"dis";
+ const offTurn=s.mode==="reaction",used=offTurn?s.offSneak:s.ownSneak;
+ const eligible=!unarmed&&(w.finesse||w.ranged)&&!used&&net!=="dis"&&(net==="adv"||s.ally);
+ const sneak=!!(eligible&&s.wantSneak),critical=crit||s.surprise;
+ const mod=s.mode==="dual"?0:unarmed?C.str:C.dex,magic=w.magic||0,base=C.prof+(unarmed?C.str:C.dex)+magic;
+ const dice=w.die?(critical?"2":"1")+"d"+w.die:"1";
+ const formula=[dice,mod,magic,sneak?(critical?2*C.sneak:C.sneak)+"d6":0].filter(x=>x!==0).join(" + ");
+ return {w,unarmed,ranged,adv,dis,net,used,eligible,sneak,critical,mod,magic,base,dice,formula}
+}
+function canResolve(){return elig(s.mode)&&options().includes(s.weapon)}
+function resolve(result){if(!canResolve())return;const d=attackDetails(result==="crit"),mode=s.mode,w=s.weapon,hit=result!=="miss";change(()=>{
+ clearResult();
+ if(mode==="normal"){s.attackLeft--;if(!d.unarmed&&!d.w.two)s.crossReady=true;if(dual()&&W[w]?.light){const other=w===s.main?s.off:s.main;if(!s.dualReady.includes(other))s.dualReady.push(other)}}
+ else if(reactionMode())s.reaction="Opportunity Attack";else s.bonus=names[mode];
+ if(hit&&d.sneak){if(mode==="reaction")s.offSneak=true;else s.ownSneak=true}
+ if(s.thrown){if(s.main===w)s.main="none";if(s.off===w)s.off="none"}
+ let msg=names[mode]+" · "+d.w.name+(s.thrown?" (lancé)":"")+" — "+(hit?(d.critical?"critique":"touchée")+" : "+d.formula+(d.unarmed?" Bludgeoning":" Piercing"):"manquée");
+ if(hit&&d.sneak)msg+=" · Sneak Attack utilisée sur ce tour.";
+ if(hit&&s.surprise)msg+=" · Assassinate : critique automatique.";
+ s.killPending=hit;s.powerPending=hit&&w==="killer"&&s.charge===5;
+ s.last=msg;log(msg);s.mode="normal";clearAttack();s.weapon=equipped().includes(w)?w:s.main;s.restOpen=false;
+})}
+function specialAttack(a){if(!elig("normal"))return;change(()=>{s.attackLeft--;clearResult();clearAttack();s.last=a+" : Athletics +1 (opposition et conditions validées par le MJ).";log(s.last)})}
+function setCharge(){const v=n("chargeInput");if(!Number.isInteger(v)||v<0||v>5){alert("Saisir de 0 à 5, selon la recharge réelle confirmée par le MJ.");return}change(()=>{s.charge=v;s.powerPending=false},"Recharge Lame tueuse réglée par le MJ : "+v+"/5.")}
+function power(){if(!s.powerPending||s.charge!==5||!canAct())return;change(()=>{s.charge=0;s.powerPending=false;s.last+=" · Lame tueuse activée : CON Save DC "+bladeDC()+". Réussite : HP restants de la cible divisés par deux; échec : mort (MJ).";log("Lame tueuse activée — CON DC "+bladeDC()+". Recharge 0/5.")})}
+function humanoidKill(){if(!s.killPending)return;if(s.charge===null){alert("Initialiser d’abord la recharge de la Lame tueuse avec le MJ.");return}change(()=>{s.killPending=false;s.powerPending=false;s.charge=Math.min(5,s.charge+1);s.last+=" · Élimination d’un humanoïde confirmée, recharge "+s.charge+"/5.";log("Élimination d’un humanoïde par Mordai : "+s.charge+"/5.")})}
+function rebuke(){if(!canAct()||s.reaction||!s.rebukeReady)return;change(()=>{clearResult();s.reaction="Hellish Rebuke";s.rebukeReady=false;s.last="Hellish Rebuke niveau 2 : 3d10 Fire, DEX DC "+saveDC()+" (moitié si réussi), cible visible à 60 ft qui vient d’infliger des dégâts.";s.killPending=true;log(s.last)} )}
+function damage(dodge=false){let raw=n("hpAmount");if(!raw||s.dead)return;const kind=$("damageKind").value,fire=$("fireDamage").checked,critical=$("damageCrit").checked;if(dodge&&(!canAct()||s.reaction||kind!=="visible"))return;
+ let v=raw;if(kind==="dexSuccess")v=0;else if(kind==="dexFail")v=Math.floor(v/2);if(dodge)v=Math.floor(v/2);if(fire)v=Math.floor(v/2);
+ change(()=>{if(dodge)s.reaction="Uncanny Dodge";const before=s.hp,actual=Math.max(0,v-s.temp);s.temp=Math.max(0,s.temp-v);s.hp=Math.max(0,s.hp-actual);if(v>0){if(actual>=before+C.maxHP){s.dead=true;s.hp=0}else if(before===0){s.stable=false;s.df=Math.min(3,s.df+(critical?2:1));if(s.df===3)s.dead=true}if(s.hp===0)endConcentration();else if(s.concentration)s.checks.push(Math.max(10,Math.floor(v/2)))}log("Dégâts "+raw+(v!==raw?" → "+v+" après réduction":"")+" ; HP "+s.hp+(dodge?" (Uncanny Dodge)":""));})
+}
+function healValue(v){s.hp=Math.min(C.maxHP,s.hp+v);if(s.hp){s.ds=s.df=0;s.stable=false}}
+function heal(){let v=n("hpAmount");if(!v||s.dead)return;change(()=>healValue(v),"Soins : "+v)}
+function temporary(){let v=n("hpAmount");if(!v||s.dead)return;change(()=>s.temp=Math.max(s.temp,v),"Temporary HP : "+v)}
+function concentration(ok){if(!s.checks.length)return;change(()=>{s.checks.shift();if(!ok)endConcentration()},ok?"Concentration maintenue.":"Concentration perdue.")}
+function death(v){if(s.hp||s.dead||s.stable)return;change(()=>{if(v===20)healValue(1);else if(v===1)s.df+=2;else if(v>=10)s.ds++;else s.df++;if(s.df>=3)s.dead=true;else if(s.ds>=3){s.stable=true;s.ds=s.df=0}},"Death Save : "+v)}
+function useHD(){let count=n("hdCount"),total=n("hdHeal");if(!s.restOpen||!count||count>s.hd||total<count||total>count*C.hdDie||!Number.isFinite(total)||!canAct()){alert("Short Rest : saisir un total valide de 1d8 par dé.");return}change(()=>{s.hd-=count;healValue(total)},"Hit Dice : "+count+" ; soins "+total)}
+function btn(t,fn,disabled=false,cls="",id=""){return '<button'+(id?' id="'+id+'"':'')+' class="'+cls+'" onclick="'+esc(fn)+'"'+(disabled?" disabled":"")+'>'+esc(t)+'</button>'}
+function check(id,label,checked,fn,disabled=false){return '<label class="check"><input id="'+id+'" type="checkbox" '+(checked?'checked ':'')+(disabled?'disabled ':'')+'onchange="'+esc(fn)+'">'+esc(label)+'</label>'}
+function opt(v,t,sel){return '<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(t)+'</option>'}
+function stat(t,v){return '<div class="stat"><small>'+esc(t)+'</small><strong>'+esc(v)+'</strong></div>'}
+function reason(m){if(!canAct())return "Personnage incapable d’agir.";if(s.turnEnded)return "Tour terminé.";if(s.bonus)return "Bonus Action utilisée : "+s.bonus+".";if(m==="cross")return !s.crossReady?"Effectuer d’abord une attaque avec une arme à une main dans l’Attack Action.":!canLoad()?"Hand Crossbow équipée et autre main libre requises.":"Disponible.";return !s.dualReady.some(w=>equipped().includes(w))?"Attaquer avec une des deux armes légères de mêlée équipées.":"Disponible."}
+function sneakReason(d){if(d.unarmed)return "Arme non admissible.";if(d.used)return "Sneak Attack déjà utilisée sur ce tour.";if(d.net==="dis")return "Disadvantage : Sneak Attack indisponible.";if(!d.eligible)return "Advantage ou ennemi de la cible à 5 ft requis.";return "Sneak Attack disponible : +"+C.sneak+"d6."}
+function damagePreview(){const kind=$("damageKind").value;const raw=n("hpAmount")||0;let v=raw;if(kind==="dexSuccess")v=0;else if(kind==="dexFail")v=Math.floor(v/2);if($("fireDamage").checked)v=Math.floor(v/2);$("incoming").textContent="Dégâts après réductions : "+v+((kind==="visible"&&!s.reaction&&canAct())?" · avec Uncanny Dodge : "+Math.floor(v/2):"");$("dodgeBtn").disabled=kind!=="visible"||!!s.reaction||!canAct()}
+function render(){
+ const disabled=!own(),d=attackDetails(),a=options(),modeValid=canResolve();
+ $("app").innerHTML=`
+ <section><div class="title-row"><h2>Hit Points</h2><span class="pill">AC 14 · Speed 30 ft</span></div><div class="stats">${stat("HP",s.hp+" / "+C.maxHP)}${stat("Temporary HP",s.temp)}${stat("Hit Dice",s.hd+" / "+C.hd+" d8")}</div>
+ <div class="progress" aria-label="Points de vie"><div style="width:${100*s.hp/C.maxHP}%;background:${s.hp<=C.maxHP/4?"#d47777":s.hp<=C.maxHP/2?"#e0ac63":"#67b589"}"></div></div>
+ ${s.dead?'<p class="red"><b>Mort — intervention du MJ requise.</b></p>':s.hp===0?'<p class="red"><b>'+(s.stable?'Stable à 0 HP':'À 0 HP — Death Saving Throws')+'</b></p>':''}
+ <div class="row"><label>Points <input id="hpAmount" type=number inputmode=numeric min=1 placeholder="Montant" oninput="damagePreview()"></label><label>Type / résultat <select id="damageKind" onchange="damagePreview()"><option value="other">Autres / montant déjà ajusté</option><option value="visible">Attaque qui touche — attaquant visible</option><option value="dexSuccess">Effet DEX moitié — save réussi</option><option value="dexFail">Effet DEX moitié — save échoué</option></select></label></div>
+ ${check("fireDamage","Dégâts de feu avant résistance (Hellish Resistance)",false,"damagePreview()")}${s.hp===0&&!s.dead?check("damageCrit","Dégâts d’un critique à 0 HP",false,""): '<input id="damageCrit" type=checkbox hidden>'}
+ <p id="incoming" class="hint">Dégâts après réductions : 0</p>
+ <div class="buttons">${btn("− Dégâts","damage()",s.dead,"danger")}${btn("− Dégâts + Uncanny Dodge","damage(true)",true,"alt","dodgeBtn")}${btn("+ Soins","heal()",s.dead,"primary")}${btn("Temporary HP","temporary()",s.dead)}${btn("Annuler dernière opération","undoLast()",!undo)}</div>
+ <p class="hint">Pour Evasion, entrer les dégâts complets avant le DEX Save (uniquement si le save donne normalement moitié). Le feu est réduit de moitié si coché. Ne pas appliquer deux fois les mêmes réductions; saisir les types différents séparément.</p>
+ ${s.checks.length&&s.concentration?'<p class="warn">Concentration : 1d20 + 0 · DC '+s.checks[0]+' ('+s.checks.length+' jet(s) en attente)</p><div class="buttons">'+btn("Save réussi","concentration(true)")+btn("Save échoué","concentration(false)")+'</div>':''}
+ ${!s.hp&&!s.dead&&!s.stable?'<hr><b>Death Saves : '+s.ds+'/3 réussites · '+s.df+'/3 échecs</b><div class="buttons">'+btn("1 naturel","death(1)")+btn("2–9","death(2)")+btn("10–19","death(10)")+btn("20 naturel","death(20)")+'</div>':''}
+ ${s.restOpen?'<hr><h3>Hit Dice — Short Rest</h3><div class="row"><label>Dés dépensés <input id="hdCount" type=number min=1 max="'+s.hd+'" value=1></label><label>Total soins (1d8 par dé) <input id="hdHeal" type=number min=1></label></div>'+btn("Dépenser Hit Dice","useHD()",!s.hd||!canAct()):''}
+ </section>
+ <section><h2>Tour ${s.round}${s.turnEnded?" · tours adverses":""}</h2><div class="stats">${stat("Action",s.action||"Libre")}${stat("Bonus Action",s.bonus||"Libre")}${stat("Reaction",s.reaction||"Libre")}${stat("Sneak Attack (mon tour)",s.ownSneak?"Utilisée":"Disponible")}</div><div class="buttons">${btn("Fin du tour (avant ennemis)","finishTurn()",s.turnEnded||s.dead)}${btn("Tour suivant","nextTurn()",s.dead,"primary")}${btn("Reset / Fin du combat","combatReset()")}${btn("Short Rest","rest(false)",!canAct())}${btn("Long Rest","rest(true)",!canAct())}</div></section>
+ <div class="grid"><section><h2>Action</h2><div class="buttons">${btn("Attack — 1 attaque","startAttack()",disabled||!!s.action,"primary")}${["Dash","Disengage","Dodge","Hide","Help","Ready","Search","Thaumaturgy","Objet / autre Action (MJ)"].map(k=>btn(k,"act("+JSON.stringify(k)+")",disabled||!!s.action)).join("")}${btn(s.hood?"Abaisser capuche":"Relever capuche","hood()",disabled||!!s.action)}${btn("Darkness — 1/Long Rest","darkness()",disabled||!!s.action||!s.darknessReady)}${btn("Objet / Action + concentration (MJ)","externalConc()",disabled||!!s.action)}</div></section>
+ <section><h2>Bonus Action</h2><div class="buttons">${["Dash","Disengage","Hide"].map(k=>btn("Cunning Action — "+k,"bonus("+JSON.stringify("Cunning Action — "+k)+")",!bonusFree(),"primary")).join("")}${btn("Objet / autre Bonus Action (MJ)","bonus('Objet / autre Bonus Action')",!bonusFree())}</div><p class="hint">Cunning Action, Crossbow Expert et Two-Weapon Fighting utilisent la même Bonus Action. Les attaques bonus se préparent dans la résolution des attaques.</p>${s.bonus?'<p class="warn">Bonus Action utilisée : '+esc(s.bonus)+'</p>':''}</section></div>
+ <section><h2>Capacités et effets</h2><div class="stats">${stat("Hellish Rebuke",s.rebukeReady?"1/1":"0/1")}${stat("Darkness",s.darknessReady?"1/1":"0/1")}${stat("Cape",s.hood?"Capuche relevée":"Capuche abaissée")}${stat("Concentration",s.concentration||"Aucune")}</div>
+ ${s.concentration?'<p class="warn">'+esc(s.concentration)+(s.darkness?' : '+s.darkness+' rounds restants. La magie noire bloque aussi la vision ordinaire de Mordai.':'')+' '+btn("Terminer concentration","stopConc()")+'</p>':''}
+ ${s.hood?'<p class="green">Cloak of Elvenkind : Advantage Stealth pour se cacher; Disadvantage aux tests de Perception visuelle pour le repérer. Ne donne pas automatiquement Advantage aux attaques.</p>':'<p class="hint">Stealth +9 · Relever ou abaisser la capuche nécessite une Action.</p>'}
+ <details><summary>Temps écoulé hors combat</summary><div class="row"><label>Minutes <input id="minutes" type=number min=1 value=1></label>${btn("Avancer le temps","elapsed()")}</div></details></section>
+ <section><h2>Lame tueuse +2</h2><div class="stats">${stat("Recharge",s.charge===null?"À initialiser":s.charge+"/5")}${stat("CON Save DC",bladeDC())}</div>
+ <p class="hint">Sur une touche avec la Lame tueuse chargée : activer volontairement après l’attaque. Réussite du save : HP restants divisés par deux; échec : mort. Le MJ résout les HP de la cible. La lame récupère son pouvoir après 5 éliminations d’humanoïdes par Mordai, pas après un repos.</p>
+ <details ${s.charge===null?"open":""}><summary>Réglage de recharge (MJ)</summary><div class="row"><label>Éliminations confirmées depuis la dernière charge <input id="chargeInput" type=number min=0 max=5 value="${s.charge===null?"":s.charge}"></label>${btn("Enregistrer","setCharge()")}</div><small>5 = chargée; 0 = déchargée. Entrer le compteur actuel. Pour une élimination hors attaque, ajuster ici.</small></details></section>
+ <section><h2>Armes équipées</h2><div class="row"><label>Main Hand <select id="mainWeapon" onchange="equip('main',this.value)">${opt("none","Main libre",s.main)}${Object.entries(W).filter(([k])=>k!=="unarmed").map(([k,x])=>opt(k,x.name,s.main)).join("")}</select></label><label>Off Hand <select id="offWeapon" onchange="equip('off',this.value)">${opt("none","Main libre",s.off)}${W[s.main]?.two?"":Object.entries(W).filter(([k,x])=>k!==s.main&&k!=="unarmed"&&!x.two).map(([k,x])=>opt(k,x.name,s.off)).join("")}</select></label></div>
+ ${equipped().includes("handcross")&&!handFree()?'<p class="warn">Hand Crossbow : libérer l’autre main pour charger les carreaux.</p>':''}
+ <small>Manipulations d’armes et munitions validées dans D&amp;D Beyond et par le MJ. Après un lancer, la main est libérée; rééquiper selon les règles.</small></section>
+ <section><h2>Résolution des attaques</h2><p><b>Attaque normale : ${s.attackStarted?1-s.attackLeft:0}/1</b> · Bonus Action : ${esc(s.bonus||"libre")}</p>
+ <div class="grid" style="gap:8px">${["cross","dual"].map(m=>'<div>'+btn(names[m]+" — attaque 1/1","prepare("+JSON.stringify(m)+")",!elig(m)||s.mode===m,"alt",m+"Btn")+'<div class="hint '+(elig(m)?"green":"muted")+'">'+esc(reason(m))+'</div></div>').join("")}</div>
+ ${s.mode!=="normal"?btn("Revenir à l’attaque normale","change(()=>{s.mode='normal';s.weapon=s.main;clearAttack()})"):''}
+ <hr><div class="title-row"><h3>${esc(s.mode==="normal"?(s.attackLeft?"Attaque 1/1":s.attackStarted?"1/1 — Action terminée":"Action non engagée"):names[s.mode]+" 1/1")}</h3><span class="pill">${esc(names[s.mode])}</span></div>
+ <label>Arme <select id="attackWeapon" onchange="selectWeapon(this.value)">${a.map(w=>opt(w,W[w].name,s.weapon)).join("")}</select></label>
+ ${d.w.thrown&&!reactionMode()?check("thrown","Lancer l’arme ("+d.w.range+")",s.thrown,"setCheck('thrown',this.checked)"):''}
+ ${check("notActed","Assassinate : la cible n’a pas encore joué dans ce combat",s.notActed,"setCheck('notActed',this.checked)")}${check("surprise","Cible encore surprise (MJ) : toute touche devient critique",s.surprise,"setCheck('surprise',this.checked)")}
+ ${check("adv","Autre source d’Advantage (ex. attaque cachée confirmée)",s.adv,"setCheck('adv',this.checked)")}${check("dis","Disadvantage (autre que proximité seule)",s.dis,"setCheck('dis',this.checked)")}
+ ${!d.unarmed?check("ally","Autre ennemi de la cible à 5 ft, non incapacitated",s.ally,"setCheck('ally',this.checked)"):""}
+ ${!d.unarmed?check("wantSneak","Appliquer Sneak Attack si admissible (+4d6)",s.wantSneak,"setCheck('wantSneak',this.checked)",!d.eligible):""}
+ <p class="hint ${d.eligible?"green":"muted"}">${esc(sneakReason(d))} ${s.mode==="reaction"?"(tour adverse)":"(tour de Mordai)"}</p>
+ <div class="preview"><small>Jet d’attaque</small><div id="attackFormula" class="formula">1d20 + ${d.base}</div>
+ ${d.net==="adv"?'<p class="green">Advantage — lancer 2d20 et garder le meilleur.</p>':d.net==="dis"?'<p class="warn">Disadvantage — lancer 2d20 et garder le plus faible.</p>':d.adv&&d.dis?'<p class="warn">Advantage et Disadvantage s’annulent : jet normal.</p>':''}
+ ${s.surprise?'<p class="green">Assassinate : critique sur toute touche, sans garantir que l’attaque touche.</p>':''}
+ <small>Dégâts si touche · ${d.unarmed?"Bludgeoning":"Piercing"}</small><div id="damageFormula" class="formula">${esc(d.formula)}</div>
+ <div class="detail"><span>${esc(d.w.name)}</span><b>${esc(d.dice)}${d.mod?" + "+d.mod:""}${d.magic?" + "+d.magic:""}</b></div>
+ ${d.sneak?'<div class="detail"><span>Sneak Attack</span><b>+'+(d.critical?2*C.sneak:C.sneak)+'d6</b></div>':''}
+ <div class="detail"><span>Critique</span><b id="criticalFormula">${esc(attackDetails(true).formula)}</b></div>
+ <small>${d.ranged?"Portée : "+esc(d.w.range)+". Crossbow Expert : pas de Disadvantage dû uniquement à un ennemi adjacent.":"Portée de mêlée : 5 ft."}${s.mode==="dual"?" · Pas de bonus DEX aux dégâts de l’attaque secondaire.":""}</small></div>
+ <div class="actionline">${btn("Confirmer touche (1/1)","resolve('hit')",!modeValid,"primary","hitBtn")}${btn("Attaque manquée (1/1)","resolve('miss')",!modeValid,"","missBtn")}${btn("Coup critique (1/1)","resolve('crit')",!modeValid,"alt","critBtn")}</div>
+ ${s.mode==="normal"?'<div class="buttons" style="margin-top:8px">'+btn("Grapple","specialAttack('Grapple')",!modeValid)+btn("Shove","specialAttack('Shove')",!modeValid)+'</div>':''}
+ ${s.last?'<div class="success-panel" role="status">'+esc(s.last)+(s.powerPending?'<p>'+btn("Activer Lame tueuse — CON DC "+bladeDC(),"power()",!canAct(),"alt","powerBtn")+'</p>':'')+(s.killPending?'<p>'+btn("Élimination humanoïde par Mordai — confirmer","humanoidKill()",false,"","killBtn")+'</p>':'')+'</div>':''}
+ </section>
+ <section><h2>Reaction / Tours adverses</h2><div class="buttons">${btn("Opportunity Attack — tour adverse","prepare('reaction')",!elig("reaction"),"","reactionBtn")}${btn("Opportunity Attack — mon tour","prepare('reactionOwn')",!elig("reactionOwn"))}${btn("Hellish Rebuke — 3d10 Fire","rebuke()",!canAct()||!!s.reaction||!s.rebukeReady,"alt","rebukeBtn")}</div>
+ <p class="hint">Uncanny Dodge se trouve dans Hit Points : choisir une attaque qui touche d’un attaquant visible. Hellish Rebuke : DEX DC ${saveDC()}, moitié si réussite, uniquement si une créature visible à 60 ft vient d’infliger des dégâts. Toutes ces options partagent la Reaction.</p>
+ <p><b>Sneak Attack sur un tour adverse :</b> ${s.offSneak?"utilisée":"possible"} indépendamment de l’utilisation pendant le tour propre de Mordai. Valider le déclencheur de l’Opportunity Attack et les conditions de Sneak Attack avec le MJ.</p>
+ <p><b>Saving Throws</b> · STR +1 · DEX +6 · CON +0 · INT +5 · WIS −1 · CHA +2. Evasion s’applique seulement aux DEX saves qui donnent normalement la moitié des dégâts.</p></section>
+ <section><h2>Journal</h2><div id="log">${esc(s.log.slice(0,40).join("\n")||"Aucune action enregistrée.")}</div><details><summary>Rappels / limites</summary><ul class="rule-list"><li>Règles 2014 : Weapon Mastery ignorée. Hand Crossbow retenue à la place de Light Crossbow.</li><li>Jets physiques, cibles, états, portée et changements d’équipement gérés par le joueur et le MJ. Aucun stock de carreaux, flèches ou consommables.</li><li>La Lame tueuse applique son pouvoir seulement sur touche puis activation volontaire. Le compteur doit être initialisé d’après le MJ; 5 éliminations personnelles d’humanoïdes la rechargent.</li><li>Les deux sorts raciaux ne consomment pas de Spell Slots. Darkness nécessite une concentration; la vision dans Darkness reste arbitrée par le MJ.</li><li>Cas inhabituels (attaque préparée, action obtenue d’un allié, différents types de dégâts) à arbitrer manuellement.</li></ul></details></section><small>Sauvegarde locale · D&amp;D Beyond reste la fiche de référence.</small>`;
+}
+normalize();render();
+if(location.protocol!=="file:"&&"serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(console.error);
+</script>
+</body></html>
