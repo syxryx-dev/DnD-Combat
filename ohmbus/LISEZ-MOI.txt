@@ -1,0 +1,11 @@
+OHMBUS DARKENHOLD — ASSISTANT TACTIQUE V1
+Test : décompresser le ZIP et ouvrir index.html dans Brave.
+Publication : créer un dossier ohmbus/ dans DnD-Combat, téléverser index.html, manifest.webmanifest, sw.js et les deux icônes.
+Adresse attendue : https://syxryx-dev.github.io/DnD-Combat/ohmbus/
+iPad : Safari, ouvrir l'adresse, Partager, Sur l'écran d'accueil. Ouvrir une première fois en ligne, puis tester hors ligne.
+Ne pas remplacer les dossiers des autres personnages.
+
+RÈGLES : Life Cleric 2014. Les cartes officielles restent la référence pour les sorts préparés, leurs cibles, dégâts et durées. L'application permet d'enregistrer un lancement, son type d'action et le slot utilisé. Elle applique la restriction des sorts en Bonus Action de 2014 et suit les jets de concentration avec War Caster. Elle ne choisit pas les cantrips ni les sorts préparés. Le calculateur de soins utilise 2014 ; le Blessed Healer s'applique au lancement confirmé si une autre créature est soignée. Aucun suivi d'inventaire, de parchemins, ou des HP des alliés. Preserve Life : pool partagé de 35 HP, les limites des alliés sont confirmées par le MJ.
+
+AMULETTE : Bonus Action, 1/jour, alliés à 20 ft, +2 à toucher et aux dégâts des attaques physiques. La durée d'un tour est interprétée jusqu'au début du prochain tour d'Ohmbus. Par défaut le porteur est exclu (alliés uniquement) ; réglage MJ si le porteur est inclus. Le bonus est à annoncer aux autres joueurs, pas de synchronisation avec les autres applications. Recharge manuelle Nouveau jour, séparée du Long Rest. Les autres objets narratifs et Croute sont exclus.
+Bouclier non équipé au démarrage. CA 14. L'équiper coûte une Action.

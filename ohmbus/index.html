@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171c24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Ohmbus — Assistant tactique</title>
+<style>
+:root{color-scheme:dark;--bg:#171c24;--panel:#242d39;--border:#445060;--accent:#e6c58a;--muted:#c1c9d4;--green:#9ee6b7;--red:#ffa9a6}
+*{box-sizing:border-box}
+body{background:var(--bg);color:#eee;font:16px system-ui,sans-serif;max-width:1040px;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{margin:4px 0 18px} h1{font-size:27px;margin:0 0 6px}h2{font-size:20px;color:var(--accent);margin:0 0 12px}h3{font-size:16px;margin:12px 0 8px}p{margin:8px 0 12px;line-height:1.45}small,.muted{color:var(--muted);line-height:1.4}
+section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid section{margin:0}
+button,select,input{font:inherit;border-radius:7px;border:1px solid #667588;background:#344256;color:white;min-height:44px;padding:9px 12px}button{cursor:pointer;touch-action:manipulation;text-align:left}button:disabled{opacity:.4;cursor:default}button.primary{background:#34654d;border-color:#559674}button.danger{background:#663938;border-color:#a66a65}button.alt{background:#514565;border-color:#79698f}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.buttons>button{flex:0 1 auto}
+label{display:block;margin:7px 0;line-height:1.4}label.check{display:flex;gap:10px;align-items:center;min-height:44px;margin:2px 0}input[type=checkbox]{width:21px;height:21px;min-height:0;accent-color:#bd9a56;flex-shrink:0}label[hidden], [hidden]{display:none!important}
+select{max-width:100%;width:auto}input[type=number]{width:100px} .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.stats{display:flex;gap:11px;flex-wrap:wrap;margin:12px 0}.stat{background:#1b232e;border-radius:8px;padding:10px 12px;flex:1 1 112px}.stat small{display:block}.stat strong{font-size:20px;display:block;margin-top:3px}
+.progress{height:10px;border-radius:8px;background:#121921;overflow:hidden;margin:10px 0}.progress>div{height:100%;background:#67b589}.green{color:var(--green)}.warn{color:var(--accent)}.red{color:var(--red)}.pill{font-size:12px;border:1px solid #647489;border-radius:99px;padding:4px 8px;white-space:nowrap}.title-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.preview{background:#18212c;border:1px solid #596c80;border-radius:9px;padding:14px;margin:12px 0}.formula{font-size:22px;font-weight:700;overflow-wrap:anywhere;margin:4px 0 10px}.detail{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:4px 0}.hint{font-size:14px;line-height:1.4;margin:5px 0 12px}.success-panel{border-left:3px solid #78c99b;padding:10px 12px;background:#20372e;border-radius:5px;margin:12px 0}.rule-list{padding-left:22px;line-height:1.5;color:#c1c9d4}details{margin-top:10px}summary{cursor:pointer;color:var(--accent);min-height:40px;padding:9px 0}
+#log{white-space:pre-wrap;font-size:14px;line-height:1.5;max-height:300px;overflow:auto}hr{border:0;border-top:1px solid var(--border);margin:14px 0}.actionline{display:flex;gap:8px;flex-wrap:wrap}.actionline button{flex:1 1 140px;text-align:center}.attack-choice{padding:12px;background:#1b232e;border:1px solid var(--border);border-radius:9px;margin:10px 0}.attack-choice.ready{border-color:#75c99c;background:#20372e}.attack-choice .buttons{margin-top:8px}.attack-choice button{flex:1 1 180px}.attack-choice p{margin:4px 0 8px}.attack-progress{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#1b232e;border:1px solid var(--border);padding:10px 12px;border-radius:8px;margin-bottom:12px}.attack-progress strong{font-size:20px}.attack-complete{color:var(--green)}.attack-steps{display:flex;gap:8px;margin:8px 0 14px;flex-wrap:wrap}.attack-step{padding:8px 12px;border:1px solid var(--border);border-radius:8px;flex:1 1 130px}.attack-step.done{border-color:#75c99c;color:var(--green)}#attackPanel{scroll-margin-top:12px}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.formula{font-size:19px}section{padding:13px}.buttons>button{flex-grow:1}}
+
+.spellgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}.spell{min-height:75px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}.spell small{font-size:12px;line-height:1.3}.spell.selected{outline:2px solid var(--accent);background:#4b4537}.spell.unavailable{opacity:.58}.effect{background:#19222c;border-left:3px solid #a9a0e8;border-radius:7px;padding:10px 12px;margin:8px 0}.effect p{margin:4px 0}.slots{display:flex;gap:8px;margin:10px 0}.slot{flex:1;border:1px solid #566475;background:#1c2530;border-radius:8px;padding:9px;text-align:center}.slot.ready{background:#3f375b;border-color:#b3a1ea;color:#f2eaff}.slot.spent{opacity:.53}.slot strong{font-size:22px}.spell-group{margin:14px 0}#spellDetail{scroll-margin-top:12px}.selected-ray{border-left:4px solid #b29ce8}.tag{display:inline-block;font-size:12px;padding:2px 6px;border-radius:5px;color:#e0d5ff;background:#44375f}.disabled-note{color:var(--muted);font-size:14px}#spellDetail select{max-width:100%}
+
+.slotgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}.slotbox{padding:12px 8px;background:#1b232e;border:1px solid var(--border);border-radius:8px;text-align:center}.slotbox strong{display:block;font-size:24px;margin:4px 0}.slotdots{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}.dot{height:11px;width:11px;border-radius:50%;border:1px solid #8792a2}.dot.on{background:#b1df9e;border-color:#b1df9e}.choice{background:#1b232e;border:1px solid var(--border);border-radius:8px;padding:12px;margin:10px 0}.choice.active{border-color:#e6c58a;background:#3e3526}.choice p{margin:6px 0}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px}.formgrid label{margin:0}.formgrid input,.formgrid select{width:100%;max-width:100%}.formula{margin:5px 0}.section-hint{margin-top:-5px;font-size:14px}.health-pool{font-size:23px;color:var(--green)}.status-ok{color:var(--green)}.status-no{color:var(--muted)}#spellPanel{scroll-margin-top:12px}
+@media(max-width:400px){.slotgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body><header><h1>Ohmbus Darkenhold · Cleric 7</h1><div class="muted">Life Domain · High Elf · Règles 2014 · Assistant tactique V1</div></header><main id="app"></main><script>
+"use strict";
+const C={hp:53,hd:7,die:8,level:7,con:1,str:-1,dex:2,int:2,wis:3,prof:3,slots:[4,3,3,1],cd:2,ac:14,speed:30};
+const DC=8+C.prof+C.wis,ATK=C.prof+C.wis,HALF=Math.floor(C.hp/2),POOL=5*C.level;
+const W={
+ crossbow:{n:"Light Crossbow",atk:5,die:8,mod:2,type:"Piercing",ranged:true,two:true,range:"80/320 ft"},
+ mace:{n:"Mace",atk:2,die:6,mod:-1,type:"Bludgeoning",range:"5 ft"},
+ staff:{n:"Staff",atk:2,die:6,mod:-1,type:"Bludgeoning",range:"5 ft",versatile:8},
+ unarmed:{n:"Unarmed Strike",atk:2,die:0,mod:0,type:"Bludgeoning",range:"5 ft"}
+};
+const KEY="ohmbus-tactical-v1",$=id=>document.getElementById(id);
+const freshDraft=()=>({timing:"action",level:1,name:"",conc:false,healsOther:false});
+const freshHeal=()=>({kind:"cure",level:1,beacon:false,other:true});
+const initial=()=>({hp:C.hp,temp:0,hd:C.hd,ds:0,df:0,dead:false,stable:false,slots:[...C.slots],cd:C.cd,amuletReady:true,amuletActive:false,amuletSelf:false,shield:false,round:1,turnEnded:false,action:"",bonus:"",reaction:"",actionSpell:"",bonusSpell:false,ownReactionSpell:false,conc:"",checks:[],pool:0,weapon:"crossbow",attackMode:"action",twoHands:false,bless:false,adv:false,dis:false,castDraft:freshDraft(),healDraft:freshHeal(),log:[],last:"",restOpen:false});
+let s=initial(),undo=null;
+try{const p=JSON.parse(localStorage.getItem(KEY)||"null");if(p&&typeof p==="object"){s={...s,...p,castDraft:{...freshDraft(),...p.castDraft},healDraft:{...freshHeal(),...p.healDraft}}}}catch{}
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=id=>{let v=$(id)?.value;if(v===undefined||v==="")return NaN;let x=Number(v);return Number.isSafeInteger(x)&&x>=0?x:NaN};
+const alive=()=>s.hp>0&&!s.dead,own=()=>alive()&&!s.turnEnded,ac=()=>C.ac+(s.shield?2:0);
+const amuletMod=()=>s.amuletActive&&s.amuletSelf?2:0;
+function normalize(){s.hp=Math.max(0,Math.min(C.hp,s.hp));s.slots=C.slots.map((v,i)=>Math.max(0,Math.min(v,Number(s.slots[i])||0)));if(!W[s.weapon])s.weapon="crossbow";if(s.attackMode==="reaction"&&W[s.weapon].ranged)s.weapon="mace";if(s.shield){s.twoHands=false;if(W[s.weapon].two)s.weapon="mace"}if(!W[s.weapon].versatile)s.twoHands=false;if(s.healDraft.kind==="mass"&&s.healDraft.level<3)s.healDraft.level=3;if(s.castDraft.level===0)s.castDraft.healsOther=false}
+function persist(){normalize();try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}}
+function save(){persist();render()}
+function checkpoint(){undo=JSON.stringify(s)}
+function log(m){s.last=m;s.log.unshift("Tour "+s.round+" — "+m);s.log=s.log.slice(0,120)}
+function change(fn,m){checkpoint();fn();if(m)log(m);save()}
+function undoLast(){if(!undo)return;s=JSON.parse(undo);undo=null;save()}
+function endConc(){s.conc="";s.checks=[]}
+function stopConc(){if(s.conc)change(endConc,"Concentration terminée.")}
+function clearTurn(){Object.assign(s,{turnEnded:false,action:"",bonus:"",reaction:"",actionSpell:"",bonusSpell:false,ownReactionSpell:false,amuletActive:false,pool:0,attackMode:"action",adv:false,dis:false,bless:false,restOpen:false});s.castDraft=freshDraft()}
+function finishTurn(){if(!own())return;change(()=>{s.turnEnded=true;s.pool=0},"Fin du tour. Reaction disponible jusqu’au début du prochain tour.")}
+function nextTurn(){if(s.dead)return;change(()=>{s.round++;clearTurn()},"Tour suivant. Effet de l’amulette expiré.")}
+function resetCombat(){if(!confirm("Fin du combat : conserver HP, slots, Channel Divinity, amulette et concentration encore valide ?"))return;change(()=>{clearTurn();s.round=1},"Fin du combat. Ressources conservées.")}
+function rest(long){if(!alive())return;if(!confirm(long?"Confirmer Long Rest ?":"Confirmer Short Rest ?"))return;change(()=>{clearTurn();s.round=1;s.cd=C.cd;s.restOpen=!long;if(long){s.hp=C.hp;s.temp=0;s.hd=Math.min(C.hd,s.hd+Math.floor(C.hd/2));s.slots=[...C.slots];s.ds=s.df=0;s.stable=false;endConc();}},long?"Long Rest : HP, Spell Slots, Channel Divinity et jusqu’à 3 Hit Dice récupérés. Amulette à recharger séparément au nouveau jour.":"Short Rest : Channel Divinity récupérée. Spell Slots inchangés ; vérifier la durée des sorts sur les cartes.")}
+function newDay(){if(s.amuletReady||!confirm("Confirmer qu’un nouveau jour a commencé ?"))return;change(()=>{s.amuletReady=true;s.amuletActive=false},"Nouveau jour : Amulet of Heavy Metal rechargée.")}
+function amulet(){if(!own()||s.bonus||!s.amuletReady)return;change(()=>{s.bonus="Amulet of Heavy Metal";s.amuletActive=true;s.amuletReady=false},"Amulette activée : alliés à 20 ft, +2 aux jets d’attaque et dégâts physiques jusqu’au début du prochain tour. Aucun bonus aux attaques de sorts.")}
+function setAmuletSelf(v){change(()=>s.amuletSelf=v,"Réglage MJ : "+(v?"porteur inclus dans le bonus.":"porteur non inclus dans le bonus."))}
+function generic(t,k){if(!own()||s[k])return;change(()=>{s[k]=t;s.restOpen=false},t)}
+function toggleShield(){if(!own()||s.action)return;change(()=>{s.shield=!s.shield;s.action=s.shield?"Équiper bouclier":"Retirer bouclier"},"Bouclier "+(s.shield?"équipé +2 CA.":"retiré."))}
+function editAttack(k,v){s[k]=v;save()}
+function attackReason(){
+ if(!alive())return "Ohmbus ne peut pas agir.";
+ if(s.attackMode==="reaction"){if(s.reaction)return "Reaction déjà utilisée.";if(W[s.weapon].ranged)return "Opportunity Attack : attaque de mêlée requise."}
+ else if(!own()||s.action)return s.turnEnded?"Tour terminé.":"Action déjà utilisée.";
+ if(s.shield&&(W[s.weapon].two||s.twoHands))return "Arme à deux mains incompatible avec le bouclier.";
+ return "";
+}
+function attackFormula(crit=false){
+ const w=W[s.weapon],die=s.twoHands&&w.versatile?w.versatile:w.die,mod=amuletMod();
+ const base=die?(crit?2:1)+"d"+die+(w.mod>0?" + "+w.mod:w.mod<0?" − "+Math.abs(w.mod):""):"0";
+ return base+(mod?" + "+mod+" (Amulette)":"")+" "+w.type;
+}
+function attackRoll(){let w=W[s.weapon];return "1d20 + "+w.atk+(amuletMod()?" + 2 ("+(w.atk+2)+")":"")+(s.bless?" + 1d4 (Bless)":"")}
+function attack(result,trigger=false){
+ if(attackReason())return;
+ if(s.attackMode==="reaction"&&!(trigger||$("oaTrigger")?.checked)){alert("Confirmer le déclencheur d’Opportunity Attack.");return}
+ const w=W[s.weapon],mode=s.attackMode,formula=attackFormula(result==="crit"),net=s.adv===s.dis?"jet normal":s.adv?"Advantage":"Disadvantage";
+ change(()=>{if(mode==="reaction")s.reaction="Opportunity Attack";else s.action="Attack";
+ s.adv=s.dis=s.bless=false;s.restOpen=false;},(mode==="reaction"?"Opportunity Attack":"Attack")+" · "+w.n+" · "+net+" — "+(result==="miss"?"Manqué":(result==="crit"?"Critique : ":"Touché : ")+formula));
+}
+function spellReason(d=s.castDraft){
+ if(!alive())return "Ohmbus ne peut pas agir.";
+ if(d.timing==="action"){
+  if(!own()||s.action)return s.turnEnded?"Tour terminé.":"Action déjà utilisée.";
+  if(s.bonusSpell&&d.level!==0)return "Sort lancé en Bonus Action : seul un cantrip d’une Action est permis sur ce tour.";
+ }else if(d.timing==="bonus"){
+  if(!own()||s.bonus)return s.turnEnded?"Tour terminé.":"Bonus Action déjà utilisée.";
+  if(s.actionSpell==="level"||s.ownReactionSpell)return "Un autre sort que le cantrip d’une Action a déjà été lancé durant ce tour.";
+ }else if(d.timing==="reaction"){
+  if(s.reaction)return "Reaction déjà utilisée.";
+  if(!s.turnEnded&&s.bonusSpell)return "Sort lancé en Bonus Action sur ce tour : sort en Reaction impossible sur ce même tour.";
+ }else return "Timing invalide.";
+ if(!Number.isInteger(d.level)||d.level<0||d.level>4)return "Niveau de slot invalide.";
+ if(d.level&&!s.slots[d.level-1])return "Plus de slot de ce niveau.";
+ return "";
+}
+function editDraft(k,v){s.castDraft[k]=v;save()}
+function nameDraft(v){s.castDraft.name=v;persist()}
+function healValue(v){s.hp=Math.min(C.hp,s.hp+v);if(s.hp){s.ds=s.df=0;s.stable=false}}
+function cast(opts={}){
+ const d={...s.castDraft,...opts};if(spellReason(d))return;
+ if(d.timing==="reaction"&&!(opts.trigger??$("warTrigger")?.checked)){alert("Confirmer War Caster : sort d’une Action qui ne cible que la créature déclencheuse.");return}
+ if(d.conc&&s.conc&&!confirm("Remplacer la concentration actuelle : "+s.conc+" ?"))return;
+ const name=d.name.trim()|| (d.level?"Sort (carte)":"Cantrip (carte)"),cost=d.level? " · slot niveau "+d.level:" · sans slot",tag={action:"Action",bonus:"Bonus Action",reaction:"Reaction · War Caster"}[d.timing];
+ const bonusHeal=d.level&&d.healsOther?2+d.level:0;
+ change(()=>{if(d.timing==="action"){s.action=name;s.actionSpell=d.level?"level":"cantrip"}else if(d.timing==="bonus"){s.bonus=name;s.bonusSpell=true}else{s.reaction=name;if(!s.turnEnded)s.ownReactionSpell=true}
+ if(d.level)s.slots[d.level-1]--;if(d.conc){endConc();s.conc=name;}if(bonusHeal)healValue(bonusHeal);
+ s.castDraft=freshDraft();s.restOpen=false;},tag+" — "+name+cost+(d.conc?" · Concentration":"")+(bonusHeal?" · Blessed Healer : +"+bonusHeal+" HP personnels.":""));
+}
+function healSpec(){
+ let d=s.healDraft,L=d.level,kind=d.kind,die=kind==="cure"?8:4,number=kind==="mass"?L-2:L,bonus=C.wis+2+L,own=d.other?2+L:0;
+ return {kind,L,die,number,bonus,own,formula:d.beacon?String(number*die+bonus):number+"d"+die+" + "+C.wis+" + "+(2+L)+" ("+number+"d"+die+" + "+bonus+")",n:{cure:"Cure Wounds",word:"Healing Word",mass:"Mass Healing Word"}[kind],timing:kind==="cure"?"action":"bonus"}
+}
+function editHeal(k,v){s.healDraft[k]=v;save()}
+function prepareHeal(){const h=healSpec();s.castDraft={timing:h.timing,level:h.L,name:h.n,conc:false,healsOther:s.healDraft.other};save();$("spellPanel")?.scrollIntoView?.({block:"start",behavior:"smooth"})}
+function channel(kind){if(!own()||s.action||!s.cd)return;change(()=>{s.cd--;s.action=kind==="preserve"?"Preserve Life":"Turn Undead";s.pool=kind==="preserve"?POOL:0;s.restOpen=false;},kind==="preserve"?"Preserve Life : 35 HP à répartir, max. la moitié des HP de chaque cible admissible.":"Turn Undead : WIS DC 14, morts-vivants à 30 ft qui voient ou entendent Ohmbus. Échec : Turned 1 minute ou jusqu’à des dégâts ; CR ½ ou inférieur détruit.")}
+function allocate(toSelf){if(!s.pool)return;let v=n("poolAmount");if(!v||v>s.pool)return alert("Entrer une quantité de soins comprise dans le pool restant.");if(toSelf&&v>Math.max(0,HALF-s.hp))return alert("Preserve Life ne peut pas porter Ohmbus au-delà de "+HALF+" HP.");
+ change(()=>{s.pool-=v;if(toSelf)healValue(v)},(toSelf?"Ohmbus":"Allié(s) admissible(s)")+" : "+v+" HP de Preserve Life.");}
+function damage(){let raw=n("hpAmount");if(!raw||s.dead)return;let crit=$("damageCrit")?.checked;change(()=>{let before=s.hp,actual=Math.max(0,raw-s.temp);s.temp=Math.max(0,s.temp-raw);s.hp=Math.max(0,s.hp-actual);if(actual>=before+C.hp){s.dead=true;s.hp=0}else if(before===0){s.stable=false;s.df=Math.min(3,s.df+(crit?2:1));if(s.df>=3)s.dead=true}if(!s.hp){endConc();s.pool=0}else if(s.conc)s.checks.push(Math.max(10,Math.floor(raw/2)));log("Dégâts : "+raw+" ; HP "+s.hp+", Temporary HP "+s.temp+".")})}
+function heal(){let v=n("hpAmount");if(!v||s.dead)return;change(()=>healValue(v),"Soins : +"+v)}
+function temp(){let v=n("hpAmount");if(!v||s.dead)return;change(()=>s.temp=Math.max(s.temp,v),"Temporary HP : "+v+" (non cumulatifs).")}
+function concResult(ok){if(!s.checks.length)return;change(()=>{s.checks.shift();if(!ok)endConc()},ok?"Concentration maintenue.":"Concentration perdue.")}
+function death(v){if(s.hp||s.dead||s.stable)return;change(()=>{if(v===20)healValue(1);else if(v===1)s.df+=2;else if(v>=10)s.ds++;else s.df++;if(s.df>=3)s.dead=true;else if(s.ds>=3){s.stable=true;s.ds=s.df=0}},"Death Save : "+v)}
+function hitDice(){let v=n("hdCount"),total=n("hdHeal");if(!s.restOpen||!v||v>s.hd||!Number.isFinite(total)||total<v*2||total>v*9||!alive())return alert("Entrer un total valide de 1d8 + 1 par dé.");change(()=>{s.hd-=v;healValue(total)},"Hit Dice : "+v+" ; soins "+total)}
+function btn(t,fn,dis=false,cls="",id=""){return '<button'+(id?' id="'+id+'"':'')+' class="'+cls+'" onclick="'+esc(fn)+'"'+(dis?" disabled":"")+'>'+esc(t)+'</button>'}
+function check(id,label,checked,fn="",disabled=false){return '<label class="check"><input id="'+id+'" type="checkbox" '+(checked?'checked ':'')+(disabled?'disabled ':'')+(fn?'onchange="'+esc(fn)+'"':'')+'>'+esc(label)+'</label>'}
+function opt(v,t,sel){return '<option value="'+esc(v)+'"'+(String(v)===String(sel)?" selected":"")+'>'+esc(t)+'</option>'}
+function stat(t,v){return '<div class="stat"><small>'+esc(t)+'</small><strong>'+esc(v)+'</strong></div>'}
+function scrollSpell(){ $("spellPanel")?.scrollIntoView?.({block:"start",behavior:"smooth"}) }
+function goSpell(t){s.castDraft={...freshDraft(),timing:t};save();scrollSpell()}
+function render(){
+ const d=s.castDraft,h=healSpec(),w=W[s.weapon],sr=spellReason(),ar=attackReason(),net=s.adv===s.dis?"Normal":s.adv?"Advantage":"Disadvantage";
+ $("app").innerHTML=`
+ <section><div class="title-row"><h2>Hit Points</h2><span class="pill">CA ${ac()} · Speed ${C.speed} ft</span></div>
+ <div class="stats">${stat("HP",s.hp+"/"+C.hp)}${stat("Temporary HP",s.temp)}${stat("Hit Dice",s.hd+"/"+C.hd+" d8")}</div>
+ <div class="progress"><div style="width:${100*s.hp/C.hp}%;background:${s.hp<=C.hp/4?"#d47777":"#67b589"}"></div></div>
+ ${s.dead?'<p class="red">Mort — intervention du MJ.</p>':!s.hp?'<p class="red">'+(s.stable?"Stable à 0 HP":"0 HP — Death Saving Throws")+'</p>':''}
+ <div class="row"><label>Points <input id="hpAmount" type="number" inputmode="numeric" min="1" placeholder="Montant"></label>${!s.hp?check("damageCrit","Critique subi à 0 HP",false):""}</div>
+ <div class="buttons">${btn("− Dégâts","damage()",s.dead,"danger")}${btn("+ Soins","heal()",s.dead,"primary")}${btn("Temporary HP","temp()",s.dead)}${btn("Annuler dernière opération","undoLast()",!undo)}</div>
+ ${!s.hp&&!s.dead&&!s.stable?'<p>Death Saves : '+s.ds+'/3 réussites · '+s.df+'/3 échecs</p><div class="buttons">'+btn("1 naturel","death(1)")+btn("2–9","death(2)")+btn("10–19","death(10)")+btn("20 naturel","death(20)")+'</div>':''}
+ ${s.restOpen?'<hr><h3>Hit Dice — Short Rest</h3><div class="row"><label>Dés <input id="hdCount" type="number" min="1" max="'+s.hd+'" value="1"></label><label>Total soins (1d8 + 1 par dé) <input id="hdHeal" type="number" min="1"></label></div>'+btn("Dépenser Hit Dice","hitDice()",!s.hd):''}
+ </section>
+ <section><h2>Tour ${s.round}${s.turnEnded?" · tours adverses":""}</h2><div class="stats">${stat("Action",s.action||"Libre")}${stat("Bonus Action",s.bonus||"Libre")}${stat("Reaction",s.reaction||"Libre")}</div>
+ <div class="buttons">${btn("Fin du tour","finishTurn()",!own())}${btn("Tour suivant","nextTurn()",s.dead,"primary")}${btn("Reset / Fin du combat","resetCombat()")}${btn("Short Rest","rest(false)",!alive())}${btn("Long Rest","rest(true)",!alive())}</div>
+ <details><summary>Autres actions</summary><div class="buttons">${["Dash","Disengage","Dodge","Help","Hide","Ready (MJ)","Search","Objet / autre Action (MJ)"].map(t=>btn(t,"generic("+JSON.stringify(t)+",'action')",!own()||!!s.action)).join("")}${btn("Effet déjà actif / autre Bonus Action","generic('Effet actif (MJ)','bonus')",!own()||!!s.bonus)}${btn("Potion — autre Bonus Action (MJ)","generic('Autre Bonus Action (MJ)','bonus')",!own()||!!s.bonus)}</div><small>Une activation d’effet déjà en cours, par exemple une attaque de Spiritual Weapon déjà invoquée, n’est pas un nouveau lancement de sort.</small></details>
+ </section>
+ <section><h2>Spell Slots</h2><div class="slotgrid">${C.slots.map((max,i)=>'<div class="slotbox"><small>Niveau '+(i+1)+'</small><strong>'+s.slots[i]+'/'+max+'</strong><div class="slotdots">'+Array.from({length:max},(_,j)=>'<span class="dot '+(j<s.slots[i]?"on":"")+'"></span>').join("")+'</div></div>').join("")}</div><div class="stats">${stat("Spell Attack","+"+ATK)}${stat("Spell Save DC",DC)}</div>
+ ${s.bonusSpell&&!s.turnEnded?'<p class="warn">Sort lancé en Bonus Action : seul un cantrip d’une Action est permis ce même tour.</p>':s.actionSpell==="level"&&!s.turnEnded?'<p class="hint">Sort de niveau 1+ lancé avec Action : pas de lancement de sort en Bonus Action ce tour.</p>':''}
+ <div class="buttons">${btn("Sort avec Action","goSpell('action')",!own()||!!s.action,"primary")}${btn("Sort avec Bonus Action","goSpell('bonus')",!own()||!!s.bonus,"alt")}${btn("Sort · War Caster Reaction","goSpell('reaction')",!alive()||!!s.reaction,"alt")}</div>
+ <small>Choisir le sort dans le deck. L’application comptabilise uniquement son lancement, le slot et éventuellement la concentration.</small>
+ </section>
+ <section id="spellPanel"><h2>Enregistrer un sort</h2><div class="formgrid"><label>Timing <select onchange="editDraft('timing',this.value)">
+ ${opt("action","Action",d.timing)}${opt("bonus","Bonus Action",d.timing)}${opt("reaction","Reaction · War Caster",d.timing)}</select></label>
+ <label>Slot utilisé <select onchange="editDraft('level',Number(this.value))">${opt(0,"Cantrip (0)",d.level)}${C.slots.map((m,i)=>opt(i+1,"Niveau "+(i+1)+" ("+s.slots[i]+" restant"+(s.slots[i]===1?"":"s")+")",d.level)).join("")}</select></label>
+ <label>Nom du sort (facultatif) <input type="text" id="spellName" value="${esc(d.name)}" placeholder="Selon la carte" oninput="nameDraft(this.value)"></label></div>
+ ${check("spellConc","Nécessite concentration (voir la carte)",d.conc,"editDraft('conc',this.checked)")}
+ ${d.level?check("spellHeals","Le sort restaure des HP à une autre créature · Blessed Healer +"+(2+d.level)+" HP personnels",d.healsOther,"editDraft('healsOther',this.checked)"):""}
+ ${d.timing==="reaction"?check("warTrigger","War Caster : Opportunity Attack déclenchée, sort d’une Action ciblant uniquement cette créature",false):""}
+ ${d.conc&&s.conc?'<p class="warn">Remplacera la concentration actuelle : '+esc(s.conc)+'.</p>':''}
+ ${sr?'<p class="warn">'+esc(sr)+'</p>':''}
+ ${btn("Confirmer le lancement","cast()",!!sr,"primary","castBtn")}<p class="hint">Les sorts et cibles admissibles, composantes, jets et dégâts sont validés avec les cartes et le MJ. Un cantrip peut utiliser INT (+5 / DC 13) s’il est le cantrip racial.</p>
+ </section>
+ <section><h2>Concentration</h2>
+ ${s.conc?'<div class="choice active"><strong>'+esc(s.conc)+'</strong><p>Durée restante : voir la carte.</p>'+btn("Arrêter la concentration","stopConc()")+'</div>':'<p class="muted">Aucune concentration active.</p>'}
+ ${s.checks.length?'<div class="choice"><strong>CON 1d20 + '+C.con+' · DC '+s.checks[0]+' · Advantage (War Caster)</strong><p>'+s.checks.length+' jet(s) en attente.</p><div class="buttons">'+btn("Save réussi","concResult(true)",false,"primary")+btn("Save échoué","concResult(false)",false,"danger")+'</div></div>':''}
+ <small>War Caster donne Advantage aux saves de concentration causés par des dégâts. Les autres pertes de concentration ou expirations sont à confirmer manuellement.</small>
+ </section>
+ <section><h2>Soins · Life Domain</h2><div class="formgrid"><label>Calculateur <select onchange="editHeal('kind',this.value)">${opt("cure","Cure Wounds",h.kind)}${opt("word","Healing Word",h.kind)}${opt("mass","Mass Healing Word",h.kind)}</select></label><label>Slot <select onchange="editHeal('level',Number(this.value))">${[1,2,3,4].filter(i=>h.kind!=="mass"||i>=3).map(i=>opt(i,"Niveau "+i,h.L)).join("")}</select></label></div>
+ ${check("healOther","Le sort soigne au moins une autre créature",s.healDraft.other,"editHeal('other',this.checked)")}
+ ${check("beacon","La cible est affectée par Beacon of Hope (dés maximisés)",s.healDraft.beacon,"editHeal('beacon',this.checked)")}
+ <div class="preview"><small>Soins par cible · ${h.n} · ${h.timing==="action"?"Action":"Bonus Action"}</small><div class="formula">${esc(h.formula)} HP</div><p>Disciple of Life : +${2+h.L} ; WIS : +${C.wis}. ${h.kind==="mass"?"Jusqu’à 6 cibles.":""}</p><div class="detail"><span>Blessed Healer (une fois par sort)</span><b class="green">+${h.own} HP personnels</b></div></div>
+ ${btn("Préparer ce lancement","prepareHeal()",false,"primary")}<p class="hint">Le calculateur seul ne dépense aucun slot. « Préparer » remplit le formulaire de lancement ; Blessed Healer s’applique seulement à la confirmation. Pour des soins sur Ohmbus issus du sort lui-même, entrer le total obtenu dans Hit Points.</p>
+ </section>
+ <section><div class="title-row"><h2>Channel Divinity</h2><span class="pill">${s.cd}/2 · Short Rest</span></div>
+ <div class="grid"><div class="choice"><strong>Preserve Life</strong><p>35 HP à répartir dans un rayon de 30 ft, sans dépasser la moitié des HP maximum d’une cible. Pas d’undead ni de construct.</p>${btn("Activer — Action","channel('preserve')",!own()||!!s.action||!s.cd,"primary")}</div><div class="choice"><strong>Turn / Destroy Undead</strong><p>WIS DC ${DC} · 30 ft. Échec : Turned 1 min ou jusqu’à des dégâts. Mort-vivant CR ½ ou inférieur : détruit.</p>${btn("Activer — Action","channel('turn')",!own()||!!s.action||!s.cd,"primary")}</div></div>
+ ${s.pool?'<div class="choice active"><strong class="health-pool">Pool restant : '+s.pool+'/35 HP</strong><p>Ohmbus : maximum '+Math.min(s.pool,Math.max(0,HALF-s.hp))+' HP supplémentaires (limite '+HALF+'/'+C.hp+' HP). Pour les alliés, vérifier leur admissibilité et leurs HP manuellement.</p><label>Quantité de soins <input type="number" id="poolAmount" min="1" max="'+s.pool+'"></label><div class="buttons">'+btn("Attribuer à Ohmbus","allocate(true)",s.hp>=HALF,"primary")+btn("Attribuer à allié(s) admissibles","allocate(false)")+'</div><small>Les deux bonus de sorts de soin ne s’appliquent pas à Preserve Life.</small></div>':''}
+ </section>
+ <section><div class="title-row"><h2>Amulet of Heavy Metal</h2><span class="pill">${s.amuletReady?"1/1 · jour":"0/1 · jour"}</span></div>
+ <div class="choice ${s.amuletActive?"active":""}"><strong>${s.amuletActive?"ACTIF : +2 attaque / +2 dégâts":"Bonus Action · 1 utilisation / jour"}</strong><p>Alliés dans un rayon de 20 ft ; attaques physiques seulement. Durée : jusqu’au début du prochain tour d’Ohmbus.</p>${btn(s.amuletActive?"Amulette active":"Activer l’amulette","amulet()",!own()||!!s.bonus||!s.amuletReady,"alt","amuletBtn")}</div>
+ <details><summary>Réglage et recharge (MJ)</summary>${check("amuletSelf","Le porteur lui-même bénéficie également du bonus (MJ)",s.amuletSelf,"setAmuletSelf(this.checked)")}<small>Par défaut, le bonus est réservé aux autres alliés. Modifier uniquement si le MJ inclut le porteur.</small><div class="buttons" style="margin-top:10px">${btn("Nouveau jour — recharger","newDay()",s.amuletReady)}</div></details>
+ </section>
+ <section><h2>Attaques physiques</h2>
+ <div class="formgrid"><label>Type <select onchange="editAttack('attackMode',this.value)">${opt("action","Attack Action",s.attackMode)}${opt("reaction","Opportunity Attack · Reaction",s.attackMode)}</select></label><label>Arme <select onchange="editAttack('weapon',this.value)">${Object.entries(W).filter(([k,v])=>(s.attackMode!=="reaction"||!v.ranged)&&(!s.shield||!v.two)).map(([k,v])=>opt(k,v.n,s.weapon)).join("")}</select></label></div>
+ ${w.versatile?check("twoHands","Staff à deux mains (1d8)",s.twoHands,"editAttack('twoHands',this.checked)",s.shield):""}
+ ${s.attackMode==="reaction"?check("oaTrigger","Déclencheur de l’Opportunity Attack confirmé",false):""}
+ ${check("adv","Advantage",s.adv,"editAttack('adv',this.checked)")}${check("dis","Disadvantage",s.dis,"editAttack('dis',this.checked)")}${check("bless","Ohmbus est affecté par Bless (+1d4 au jet)",s.bless,"editAttack('bless',this.checked)")}
+ <div class="preview"><small>Jet d’attaque · ${esc(w.range)} · ${net}</small><div class="formula">${esc(attackRoll())}</div><small>Dégâts</small><div class="formula">${esc(attackFormula())}</div><small>Critique : ${esc(attackFormula(true))}</small></div>
+ ${ar?'<p class="warn">'+esc(ar)+'</p>':''}
+ <div class="actionline">${btn("Touché (1/1)","attack('hit')",!!ar,"primary","hitBtn")}${btn("Manqué (1/1)","attack('miss')",!!ar,"","missBtn")}${btn("Critique (1/1)","attack('crit')",!!ar,"alt","critBtn")}</div>
+ <p class="hint">Une seule attaque avec l’Action. Les Weapon Masteries de la fiche ne sont pas utilisées (classe 2014). Dégâts minimum 0.</p>
+ <p>Bouclier : ${s.shield?"équipé (+2 CA)":"non équipé"}.</p>${btn(s.shield?"Retirer bouclier — Action":"Équiper bouclier — Action","toggleShield()",!own()||!!s.action)}
+ </section>
+ ${s.last?'<section><h2>Dernière résolution</h2><div class="success-panel" role="status">'+esc(s.last)+'</div></section>':''}
+ <section><h2>Journal</h2><div id="log">${esc(s.log.slice(0,35).join("\n")||"Aucune action enregistrée.")}</div><details><summary>Rappels</summary><ul class="rule-list"><li>Saving Throws : STR −1 · DEX +2 · CON +1 · INT +2 · WIS +6 · CHA +3. Fey Ancestry : avantage contre Charm, immunité au sommeil magique.</li><li>Les cartes de sorts officielles déterminent les sorts préparés, durées, cibles, zones et effets. Le calculateur de soins est basé sur 2014.</li><li>Les sorts de Bonus Action bloquent tout autre lancement sur le même tour, sauf un cantrip d’une Action. Les attaques et Channel Divinity ne sont pas des lancements de sorts.</li><li>Si une créature déclenche War Caster sur un tour adverse, utiliser « Fin du tour » avant la Reaction. Le cas d’un sort en Reaction sur ton propre tour est distingué.</li><li>Le Ring of Warning, Croute, les parchemins, munitions et autres consommables ne sont pas suivis. Les autres membres du groupe gèrent eux-mêmes leurs HP.</li></ul></details></section>
+ <small>Sauvegarde locale · Les cartes officielles et D&amp;D Beyond restent les références.</small>`;
+}
+normalize();render();
+if(location.protocol!=="file:"&&"serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(console.error);
+</script></body></html>
