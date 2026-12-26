@@ -1,0 +1,9 @@
+BRICK WOODENSTONE — ASSISTANT TACTIQUE V1
+Test PC : décompresser le ZIP, puis ouvrir index.html dans Brave.
+Publication : créer un sous-dossier brick/ dans le dépôt DnD-Combat et y téléverser index.html, manifest.webmanifest, sw.js et les deux icônes. Ne pas remplacer Gerald, Temari ou Mordai.
+Adresse après publication : https://syxryx-dev.github.io/DnD-Combat/brick/
+iPad : Safari, ouvrir l'adresse, Partager, Sur l'écran d'accueil. Ouvrir une première fois en ligne, puis tester en mode avion. Sauvegarde locale indépendante.
+
+RÈGLES : Warlock 2024 ; Spell Sniper et race Rock Gnome selon la fiche. Repelling Blast 2024 : Eldritch Blast par défaut, choix modifiable avec le MJ dans les réglages du journal. Pas de règles mécaniques pour le Collectionneur de Têtes. Staff of Defense révisé 2023. Le staff est initialement non accordé et non tenu (la fiche indique CA 12 et ne le liste pas comme accordé), avec 10 charges : confirmer son état réel. Le cuir est initialement porté, selon la CA de la fiche. L'invocation Mage Armor exige de retirer le cuir. Ne pas remplir automatiquement les charges au Long Rest : recharge 1d6 + 4 à l'aube.
+Les sorts listés correspondent à la fiche. Choisir une option, vérifier son effet, confirmer le lancement, puis résoudre les attaques individuelles. Le joueur et le MJ gèrent les cibles, distances, composants, dégâts ennemis et état de l'équipement. Aucun suivi de consommables.
+Fin du tour : permet d'utiliser une Reaction pendant le tour adverse, indépendamment d'un slot déjà utilisé au tour propre. Ensuite Tour suivant. Les effets sont minutés en tours de 6 secondes ; hors combat, indiquer les minutes écoulées. Le Reset ne recharge pas les ressources.

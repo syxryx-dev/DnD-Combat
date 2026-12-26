@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171c24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Brick — Assistant tactique</title>
+<style>
+:root{color-scheme:dark;--bg:#171c24;--panel:#242d39;--border:#445060;--accent:#e6c58a;--muted:#c1c9d4;--green:#9ee6b7;--red:#ffa9a6}
+*{box-sizing:border-box}
+body{background:var(--bg);color:#eee;font:16px system-ui,sans-serif;max-width:1040px;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{margin:4px 0 18px} h1{font-size:27px;margin:0 0 6px}h2{font-size:20px;color:var(--accent);margin:0 0 12px}h3{font-size:16px;margin:12px 0 8px}p{margin:8px 0 12px;line-height:1.45}small,.muted{color:var(--muted);line-height:1.4}
+section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid section{margin:0}
+button,select,input{font:inherit;border-radius:7px;border:1px solid #667588;background:#344256;color:white;min-height:44px;padding:9px 12px}button{cursor:pointer;touch-action:manipulation;text-align:left}button:disabled{opacity:.4;cursor:default}button.primary{background:#34654d;border-color:#559674}button.danger{background:#663938;border-color:#a66a65}button.alt{background:#514565;border-color:#79698f}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.buttons>button{flex:0 1 auto}
+label{display:block;margin:7px 0;line-height:1.4}label.check{display:flex;gap:10px;align-items:center;min-height:44px;margin:2px 0}input[type=checkbox]{width:21px;height:21px;min-height:0;accent-color:#bd9a56;flex-shrink:0}label[hidden], [hidden]{display:none!important}
+select{max-width:100%;width:auto}input[type=number]{width:100px} .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.stats{display:flex;gap:11px;flex-wrap:wrap;margin:12px 0}.stat{background:#1b232e;border-radius:8px;padding:10px 12px;flex:1 1 112px}.stat small{display:block}.stat strong{font-size:20px;display:block;margin-top:3px}
+.progress{height:10px;border-radius:8px;background:#121921;overflow:hidden;margin:10px 0}.progress>div{height:100%;background:#67b589}.green{color:var(--green)}.warn{color:var(--accent)}.red{color:var(--red)}.pill{font-size:12px;border:1px solid #647489;border-radius:99px;padding:4px 8px;white-space:nowrap}.title-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.preview{background:#18212c;border:1px solid #596c80;border-radius:9px;padding:14px;margin:12px 0}.formula{font-size:22px;font-weight:700;overflow-wrap:anywhere;margin:4px 0 10px}.detail{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:4px 0}.hint{font-size:14px;line-height:1.4;margin:5px 0 12px}.success-panel{border-left:3px solid #78c99b;padding:10px 12px;background:#20372e;border-radius:5px;margin:12px 0}.rule-list{padding-left:22px;line-height:1.5;color:#c1c9d4}details{margin-top:10px}summary{cursor:pointer;color:var(--accent);min-height:40px;padding:9px 0}
+#log{white-space:pre-wrap;font-size:14px;line-height:1.5;max-height:300px;overflow:auto}hr{border:0;border-top:1px solid var(--border);margin:14px 0}.actionline{display:flex;gap:8px;flex-wrap:wrap}.actionline button{flex:1 1 140px;text-align:center}.attack-choice{padding:12px;background:#1b232e;border:1px solid var(--border);border-radius:9px;margin:10px 0}.attack-choice.ready{border-color:#75c99c;background:#20372e}.attack-choice .buttons{margin-top:8px}.attack-choice button{flex:1 1 180px}.attack-choice p{margin:4px 0 8px}.attack-progress{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#1b232e;border:1px solid var(--border);padding:10px 12px;border-radius:8px;margin-bottom:12px}.attack-progress strong{font-size:20px}.attack-complete{color:var(--green)}.attack-steps{display:flex;gap:8px;margin:8px 0 14px;flex-wrap:wrap}.attack-step{padding:8px 12px;border:1px solid var(--border);border-radius:8px;flex:1 1 130px}.attack-step.done{border-color:#75c99c;color:var(--green)}#attackPanel{scroll-margin-top:12px}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.formula{font-size:19px}section{padding:13px}.buttons>button{flex-grow:1}}
+
+.spellgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}.spell{min-height:75px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}.spell small{font-size:12px;line-height:1.3}.spell.selected{outline:2px solid var(--accent);background:#4b4537}.spell.unavailable{opacity:.58}.effect{background:#19222c;border-left:3px solid #a9a0e8;border-radius:7px;padding:10px 12px;margin:8px 0}.effect p{margin:4px 0}.slots{display:flex;gap:8px;margin:10px 0}.slot{flex:1;border:1px solid #566475;background:#1c2530;border-radius:8px;padding:9px;text-align:center}.slot.ready{background:#3f375b;border-color:#b3a1ea;color:#f2eaff}.slot.spent{opacity:.53}.slot strong{font-size:22px}.spell-group{margin:14px 0}#spellDetail{scroll-margin-top:12px}.selected-ray{border-left:4px solid #b29ce8}.tag{display:inline-block;font-size:12px;padding:2px 6px;border-radius:5px;color:#e0d5ff;background:#44375f}.disabled-note{color:var(--muted);font-size:14px}#spellDetail select{max-width:100%}
+</style></head><body><header><h1>Brick Woodenstone · Warlock 7</h1><div class="muted">Fiend Patron · Rock Gnome · Règles 2024 · Assistant tactique V1</div></header><main id="app"></main><script>
+"use strict";
+const C={hp:45,hd:7,die:8,cha:1,int:3,dex:1,con:2,prof:3,level:7,slots:2,slotLevel:4,speed:25};
+const DC=8+C.prof+C.cha,ATK=C.prof+C.cha,INTATK=C.prof+C.int,THP=C.level+C.cha;
+const S={
+ eldritch:{n:"Eldritch Blast",t:"Action",src:"Cantrip",range:"240 ft",rays:2,dice:1,die:10,mod:1,atk:ATK,damage:"Force",info:"Deux rayons ; une attaque et une cible au choix par rayon. Agonizing Blast : +1 CHA à chacun."},
+ chill:{n:"Chill Touch",t:"Action",src:"Cantrip",range:"Touch",rays:1,dice:2,die:10,atk:ATK,damage:"Necrotic",info:"Sur une touche, la cible ne récupère pas de HP jusqu’à la fin du prochain tour de Brick."},
+ shocking:{n:"Shocking Grasp",t:"Action",src:"Cantrip · Spell Sniper (INT)",range:"Touch",rays:1,dice:2,die:8,atk:INTATK,damage:"Lightning",info:"Sur une touche, la cible ne peut pas effectuer d’Opportunity Attack jusqu’au début de son propre prochain tour."},
+ hand:{n:"Mage Hand",t:"Action",src:"Cantrip",range:"30 ft",info:"Main magique utilitaire, 1 minute. Ne peut pas attaquer."},
+ burning:{n:"Burning Hands",t:"Action",src:"Pact",range:"Cône 15 ft",save:"DEX",damage:"6d6 Fire",half:true,info:"Chaque créature dans le cône effectue le save."},
+ command:{n:"Command",t:"Action",src:"Pact",range:"60 ft",save:"WIS",info:"Jusqu’à 4 cibles, un ordre d’un mot ; effet sur leur prochain tour selon le MJ."},
+ bane:{n:"Bane",t:"Action",src:"Pact",range:"30 ft",save:"CHA",conc:10,info:"Jusqu’à 6 cibles ; en cas d’échec, −1d4 aux attaques et sauvegardes pendant la concentration."},
+ ray:{n:"Scorching Ray",t:"Action",src:"Pact",range:"240 ft",rays:5,dice:2,die:6,atk:ATK,damage:"Fire",info:"Cinq rayons au niveau 4. Chaque rayon possède son propre jet d’attaque ; cibles distinctes possibles."},
+ fireball:{n:"Fireball",t:"Action",src:"Pact",range:"150 ft · sphère 20 ft",save:"DEX",damage:"9d6 Fire",half:true,info:"Toutes les créatures dans la zone, alliés compris."},
+ suggestion:{n:"Suggestion",t:"Action",src:"Pact",range:"30 ft",save:"WIS",conc:4800,info:"Une suggestion réalisable, durée maximale 8 h ; conditions, fin et comportement validés par le MJ."},
+ cloud:{n:"Stinking Cloud",t:"Action",src:"Pact",range:"90 ft · sphère 20 ft",save:"CON",conc:10,info:"Save au début du tour dans le nuage. Échec : Poisoned et impossibilité d’action / Bonus Action pour ce tour. Zone heavily obscured."},
+ wall:{n:"Wall of Fire",t:"Action",src:"Pact",range:"120 ft",save:"DEX",damage:"5d8 Fire",half:true,conc:10,info:"Save uniquement à l’apparition. Ensuite : 5d8 sans save lors des déclencheurs suivants (entrée dans le mur la première fois du tour, fin du tour dans le mur ou à 10 ft du côté chaud)."},
+ mirror:{n:"Mirror Image",t:"Action",src:"Pact",range:"Self",buff:"mirror",info:"Trois doubles, 1 minute. Après une attaque qui touche : 1d6 par double restant ; au moins un 3+ redirige et détruit un double. Pas de concentration."},
+ invis:{n:"Invisibility",t:"Action",src:"Pact",range:"Touch",conc:600,info:"Jusqu’à 3 cibles au niveau 4. Pour une cible, invisibilité rompue si elle lance un sort, fait un jet d’attaque ou inflige des dégâts."},
+ fireShield:{n:"Fire Shield",t:"Action",src:"Pact",range:"Self",buff:"fire",info:"10 minutes, sans concentration. Choisir le bouclier chaud ou froid. Dégâts de riposte pour une touche de mêlée à 5 ft."},
+ hex:{n:"Hex",t:"Bonus Action",src:"Pact",range:"90 ft",conc:4800,info:"8 h au niveau 4. +1d6 Necrotic à chaque attaque qui touche la cible maudite. Disadvantage sur les tests de la caractéristique choisie, pas sur ses saves. Transfert possible après sa chute à 0 HP, lors d’un tour ultérieur."},
+ rebuke:{n:"Hellish Rebuke",t:"Reaction",src:"Pact",range:"60 ft",save:"DEX",damage:"5d10 Fire",half:true,info:"Uniquement après avoir subi des dégâts d’une créature visible à 60 ft."},
+ counter:{n:"Counterspell",t:"Reaction",src:"Pact",range:"60 ft",save:"CON",info:"Lorsqu’une créature visible lance un sort perceptible. Échec du save : sort interrompu ; le slot de la cible n’est pas consommé. Le slot de Brick est dépensé dans tous les cas."},
+ armor:{n:"Mage Armor",t:"Action",src:"Invocation",range:"Self",buff:"armor",info:"Armor of Shadows : gratuit sur soi, sans armure portée. CA 13 + DEX (+1) = 14 pendant 8 h."},
+ levitate:{n:"Levitate",t:"Action",src:"Invocation",range:"Self",conc:100,info:"Ascendant Step : gratuit sur soi. Concentration 10 min, déplacement vertical jusqu’à 20 ft par tour. Pas de save sur soi."},
+ shadows:{n:"Invisibility",t:"Action",src:"Invocation",range:"Self",conc:600,info:"One with Shadows : gratuit sur soi en Dim Light ou Darkness. Concentration 1 h ; se termine tôt si Brick attaque, lance un sort ou inflige des dégâts."},
+ jump:{n:"Jump",t:"Bonus Action",src:"Invocation",range:"Self",buff:"jump",info:"Otherworldly Leap : gratuit, 1 minute. Une fois par tour, saut jusqu’à 30 ft en dépensant 10 ft de mouvement."},
+ staffArmor:{n:"Mage Armor",t:"Action",src:"Staff",cost:1,range:"Touch",buff:"armor",info:"1 charge. Sur Brick sans armure portée ; privilégier l’invocation gratuite. Autre cible : arbitrage MJ."},
+ shield:{n:"Shield",t:"Reaction",src:"Staff",cost:2,range:"Self",buff:"shield",info:"2 charges. En réponse à une attaque qui touche ou Magic Missile ; +5 CA jusqu’au début du prochain tour, y compris l’attaque déclencheuse. Bloque Magic Missile."},
+ dagger:{n:"Dagger",t:"Action",src:"Weapon",rays:1,dice:1,die:4,mod:1,atk:4,range:"Mêlée ou lancer 20/60 ft",damage:"Piercing",info:"Finesse : DEX. Une attaque ; aucun Extra Attack."},
+ sword:{n:"Longsword +1",t:"Action",src:"Weapon",rays:1,dice:1,die:8,mod:1,atk:1,range:"Mêlée 5 ft",damage:"Slashing",versatile:10,info:"+1 magique, pas de maîtrise des armes martiales."},
+ staff:{n:"Staff of Defense",t:"Action",src:"Weapon",rays:1,dice:1,die:6,atk:3,range:"Mêlée 5 ft",damage:"Bludgeoning",versatile:8,info:"Quarterstaff ; bonus de CA et charges exigent attunement et bâton en main."},
+ oaDagger:{n:"Opportunity Attack · Dagger",t:"Reaction",src:"Weapon",rays:1,dice:1,die:4,mod:1,atk:4,range:"Mêlée 5 ft",damage:"Piercing",info:"Une cible quitte ta portée par son déplacement ; confirmer le déclencheur."},
+ oaSword:{n:"Opportunity Attack · Longsword +1",t:"Reaction",src:"Weapon",rays:1,dice:1,die:8,mod:1,atk:1,range:"Mêlée 5 ft",damage:"Slashing",versatile:10,info:"Confirmer le déclencheur avec le MJ."},
+ oaStaff:{n:"Opportunity Attack · Staff",t:"Reaction",src:"Weapon",rays:1,dice:1,die:6,atk:3,range:"Mêlée 5 ft",damage:"Bludgeoning",versatile:8,info:"Confirmer le déclencheur avec le MJ."}
+};
+const groups=[["Cantrips (gratuits)",["eldritch","chill","shocking","hand"]],["Sorts offensifs / contrôle · 1 slot",["ray","fireball","burning","wall","bane","command","suggestion","cloud"]],["Défense / utilité · 1 slot",["mirror","fireShield","invis"]],["Bonus Action",["hex","jump"]],["Invocations gratuites · Action",["armor","levitate","shadows"]],["Armes · Attack Action",["dagger","sword","staff"]],["Reactions",["rebuke","counter","shield","oaDagger","oaSword","oaStaff"]],["Staff · Action",["staffArmor"]]];
+const KEY="brick-tactical-v1";const $=id=>document.getElementById(id);
+const initial=()=>({hp:C.hp,temp:0,hd:C.hd,ds:0,df:0,stable:false,dead:false,slots:C.slots,cunning:true,luck:true,round:1,turnEnded:false,action:"",bonus:"",reaction:"",slotOwn:false,conc:"",concLeft:0,checks:[],hexAbility:"",hexPending:false,hexRound:0,invisSelf:false,invisOthers:0,armorWorn:true,armor:0,staffAttuned:false,staffHeld:false,staffCharges:10,staffBroken:false,staffLastCheck:false,repelCantrip:"eldritch",shield:false,mirror:0,mirrorLeft:0,fire:"",fireLeft:0,jump:0,selected:"eldritch",pending:null,results:[],last:"",log:[],restOpen:false});
+let s=initial(),undo=null;
+try{let p=JSON.parse(localStorage.getItem(KEY)||"null");if(p&&typeof p==="object")s={...s,...p}}catch{}
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=(id)=>{let v=$(id)?.value;if(v===undefined||v==="")return NaN;let x=Number(v);return Number.isSafeInteger(x)&&x>=0?x:NaN};
+const own=()=>s.hp>0&&!s.dead&&!s.turnEnded;
+const alive=()=>s.hp>0&&!s.dead;
+const attuned=()=>s.staffAttuned&&s.staffHeld&&!s.staffBroken;
+const ac=()=> (s.armorWorn?12:s.armor>0?14:11)+(attuned()?1:0)+(s.shield?5:0);
+const available=()=>s.slots>0;
+const slotAllowed=()=>available()&&(s.turnEnded||!s.slotOwn);
+function normalize(){s.hp=Math.max(0,Math.min(C.hp,s.hp));s.slots=Math.max(0,Math.min(C.slots,s.slots));s.staffCharges=Math.max(0,Math.min(10,s.staffCharges));if(!S[s.selected])s.selected="eldritch";if(s.staffBroken){s.staffHeld=false;s.staffAttuned=false;s.staffCharges=0;s.staffLastCheck=false}}
+function save(){normalize();try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}render()}
+function checkpoint(){undo=JSON.stringify(s)}
+function log(m){s.log.unshift("Tour "+s.round+" · "+m);s.log=s.log.slice(0,120)}
+function change(fn,m){checkpoint();fn();if(m)log(m);save()}
+function undoLast(){if(!undo)return;s=JSON.parse(undo);undo=null;save()}
+function endConc(){Object.assign(s,{conc:"",concLeft:0,checks:[],hexAbility:"",hexPending:false,hexRound:0,invisSelf:false,invisOthers:0})}
+function stopConc(){if(s.conc)change(endConc,"Concentration terminée.")}
+function endInvisSelf(){if(s.invisSelf){s.invisSelf=false;log("Invisibility : Brick redevient visible.");if(!s.invisOthers)endConc()}}
+function tick(r){
+ for(const k of ["armor","mirrorLeft","fireLeft","jump"]){if(s[k]>0){s[k]=Math.max(0,s[k]-r);if(!s[k]){if(k==="mirrorLeft")s.mirror=0;if(k==="fireLeft")s.fire="";log(({armor:"Mage Armor",mirrorLeft:"Mirror Image",fireLeft:"Fire Shield",jump:"Jump"})[k]+" : durée écoulée.")}}}
+ if(s.concLeft){s.concLeft=Math.max(0,s.concLeft-r);if(!s.concLeft){log(s.conc+" : durée écoulée.");endConc()}}
+}
+function clearTurn(){Object.assign(s,{turnEnded:false,action:"",bonus:"",reaction:"",slotOwn:false,shield:false,pending:null,results:[],last:"",restOpen:false})}
+function finishTurn(){if(!own()||s.pending)return;change(()=>s.turnEnded=true,"Fin du tour de Brick. Réactions disponibles selon déclencheur.")}
+function nextTurn(){if(s.dead||s.pending)return;change(()=>{tick(1);s.round++;clearTurn()},"Tour suivant.")}
+function resetCombat(){if(s.pending&&!confirm("Clore les jets non résolus ?"))return;if(!confirm("Fin du combat : conserver HP, Pact Magic, charges et effets actifs ?"))return;change(()=>{clearTurn();s.round=1;if(s.hexPending)s.hexRound=1},"Combat terminé. Ressources conservées.")}
+function rest(long){if(!alive()||s.pending)return;if(!confirm(long?"Confirmer Long Rest (8 h) ?":"Confirmer Short Rest (1 h) ?"))return;change(()=>{tick(long?4800:600);clearTurn();s.round=1;s.slots=C.slots;if(s.hexPending)s.hexRound=1;s.restOpen=!long;if(long){endConc();s.hp=C.hp;s.temp=0;s.hd=C.hd;s.luck=true;s.cunning=true;s.ds=s.df=0;s.stable=false;}},long?"Long Rest : HP, Hit Dice, Pact Magic, Dark One’s Own Luck et Magical Cunning récupérés. Charges du bâton inchangées.":"Short Rest : deux slots récupérés. Hit Dice à dépenser ; concentration maintenue si encore valide.")}
+function cunning(){if(!alive()||!s.cunning||s.slots===C.slots||s.pending)return;if(!confirm("Confirmer une minute entière de rituel, hors combat ?"))return;change(()=>{tick(10);s.slots++;s.cunning=false;},"Magical Cunning : +1 slot de Pact Magic.")}
+function luck(){if(!alive()||!s.luck)return;change(()=>s.luck=false,"Dark One’s Own Luck : +1d10 à un test de caractéristique ou une sauvegarde, après le d20 et avant résolution.")}
+function bless(){if(!alive())return;change(()=>s.temp=Math.max(s.temp,THP),"Dark One’s Blessing : "+THP+" Temporary HP (non cumulatifs).")}
+function defeatedHex(){if(s.conc!=="hex"||s.hexPending)return;change(()=>{s.hexPending=true;s.hexRound=s.round+1},"Cible Hex à 0 HP ; transfert possible au prochain tour de Brick.")}
+function transfer(){if(!own()||s.bonus||s.conc!=="hex"||!s.hexPending||s.round<s.hexRound||s.pending)return;change(()=>{s.bonus="Transfert Hex";s.hexPending=false;s.hexRound=0},"Hex : transféré à une nouvelle cible. Pas de slot dépensé.")}
+function timeElapsed(){let m=n("minutes");if(!m||s.pending)return;change(()=>tick(m*10),m+" min écoulée(s).")}
+function condition(k,v){change(()=>{s[k]=v;if(k==="armorWorn"&&v)s.armor=0})}
+function setStaff(){let v=n("chargeInput");if(!Number.isInteger(v)||v>10||s.staffBroken)return;change(()=>{s.staffCharges=v;s.staffLastCheck=false},"Charges du staff réglées par le MJ : "+v+"/10.")}
+function dawn(){let v=n("dawnDie");if(!Number.isInteger(v)||v<1||v>6||s.staffBroken)return;change(()=>{s.staffCharges=Math.min(10,s.staffCharges+v+4);s.staffLastCheck=false},"Aube : +"+(v+4)+" charges (max. 10).")}
+function staffCheck(broken){if(!s.staffLastCheck)return;change(()=>{s.staffLastCheck=false;if(broken){s.staffBroken=true;s.staffHeld=false;s.staffAttuned=false;s.staffCharges=0}},broken?"Staff of Defense détruit (1 naturel).":"Staff intact après le dernier point de charge.")}
+function select(k,scroll=false){if(!S[k]||s.pending)return;s.selected=k;save();if(scroll)$("spellDetail")?.scrollIntoView?.({behavior:"smooth",block:"start"})}
+function reason(k){
+ const p=S[k];if(!p)return "Option inconnue.";if(!alive())return "Brick ne peut pas agir.";if(s.pending)return "Terminer les jets en cours.";
+ if(p.t==="Action"&&(!own()||s.action))return s.turnEnded?"Tour terminé.":"Action déjà utilisée.";
+ if(p.t==="Bonus Action"&&(!own()||s.bonus))return s.turnEnded?"Tour terminé.":"Bonus Action déjà utilisée.";
+ if(p.t==="Reaction"&&s.reaction)return "Reaction déjà utilisée.";
+ if(p.src==="Pact"&&!slotAllowed())return !available()?"Aucun Pact Magic Slot.":"Un slot a déjà été dépensé ce tour.";
+ if(p.src==="Staff"&&(!attuned()||s.staffCharges<p.cost||s.staffLastCheck))return "Staff accordé et tenu, charges suffisantes et contrôle effectué requis.";
+ if((k==="armor"||k==="staffArmor")&&s.armorWorn)return "Retirer d’abord l’armure (changement validé par le MJ).";
+ if((k==="staff"||k==="oaStaff")&&(!s.staffHeld||s.staffBroken))return "Staff en main requis.";
+ return "";
+}
+function selectFire(){return $("fireKind")?.value==="cold"?"cold":"warm"}
+function cast(k,opts={}){
+ const p=S[k];if(!p||reason(k))return;
+ if(k==="shadows"&&!(opts.dim??$("dimConfirm")?.checked))return alert("Confirmer Dim Light ou Darkness.");
+ if(p.t==="Reaction"&&!(opts.trigger??$("triggerConfirm")?.checked))return alert("Confirmer le déclencheur de la Reaction.");
+ if(p.conc&&s.conc&&!confirm("Remplacer la concentration "+S[s.conc]?.n+" par "+p.n+" ?"))return;
+ const d=p.versatile&&(opts.two??$("twoHands")?.checked)?p.versatile:p.die;
+ if(p.src==="Weapon"&&p.versatile&&d===p.versatile&&(k==="sword"||k==="oaSword")&&s.staffHeld&&!confirm("Lâcher/ranger le staff pour utiliser la Longsword à deux mains ?"))return;
+ const hexAbility=opts.ability??$("hexAbility")?.value??"STR";
+ const invSelf=opts.invisSelf??($("invisSelf")?.checked??true);
+ const invOthers=Math.min(invSelf?2:3,Math.max(0,opts.invisOthers??(n("invisOthers")||0)));
+ if(k==="invis"&&!invSelf&&!invOthers){alert("Choisir au moins une cible.");return}
+ const fireKind=opts.fireKind??selectFire();
+ change(()=>{
+  if(p.t==="Action")s.action=p.n;else if(p.t==="Bonus Action")s.bonus=p.n;else s.reaction=p.n;
+  if(p.src==="Pact"){s.slots--;if(!s.turnEnded)s.slotOwn=true}
+  if(p.src==="Staff"){s.staffCharges-=p.cost;if(!s.staffCharges)s.staffLastCheck=true}
+  if(p.src==="Weapon"&&(k==="sword"||k==="oaSword")&&d===p.versatile)s.staffHeld=false;
+  if(p.conc){endConc();s.conc=k;s.concLeft=p.conc;if(k==="hex")s.hexAbility=hexAbility;if(k==="shadows"){s.invisSelf=true;s.invisOthers=0}if(k==="invis"){s.invisSelf=invSelf;s.invisOthers=invOthers}}
+  else if(p.src!=="Weapon"&&!p.rays)endInvisSelf();
+  if(k==="armor"||k==="staffArmor")s.armor=4800;
+  if(k==="mirror"){s.mirror=3;s.mirrorLeft=10}
+  if(k==="fireShield"){s.fire=fireKind==="cold"?"cold":"warm";s.fireLeft=100}
+  if(k==="jump")s.jump=10;
+  if(k==="shield")s.shield=true;
+  s.restOpen=false;s.results=[];s.last=p.n+" — "+(p.src==="Pact"?"Pact Magic niveau 4 · ":p.src==="Staff"?p.cost+" charge(s) · ":"")+(p.save?p.save+" DC "+DC+" · ":"")+(p.damage&&!p.rays?p.damage+(p.half?" (moitié si save réussi)":"")+" · ":"")+p.info;
+  if(p.rays){s.pending={key:k,total:p.rays,done:0,die:d,hex:false,adv:false,dis:false};s.last=p.n+" : "+p.rays+" jet(s) à résoudre."}
+  log(s.last)
+ })
+}
+function attackSet(k,v){if(!s.pending)return;s.pending[k]=v;save()}
+function attackFormula(crit=false){let a=s.pending,p=a&&S[a.key];if(!a||!p)return "";return [(p.dice*(crit?2:1))+"d"+a.die+(p.mod?" + "+p.mod:"")+" "+p.damage,(a.hex&&s.conc==="hex"&&!s.hexPending)?(crit?"2":"1")+"d6 Necrotic":""].filter(Boolean).join(" + ")}
+function resolveAttack(result){if(!s.pending||!alive())return;let a=s.pending,p=S[a.key],hit=result!=="miss",crit=result==="crit",num=a.done+1,formula=attackFormula(crit);change(()=>{
+ if(s.invisSelf)endInvisSelf();
+ let text=p.n+" "+num+"/"+a.total+" — "+(hit?(crit?"Critique : ":"Touché : ")+formula:"Manqué");
+ if(hit&&a.key===s.repelCantrip)text+=" · Repelling Blast : jusqu’à 10 ft si cible ≤ Large (au choix).";
+ if(hit&&a.key==="chill")text+=" · pas de soins jusqu’à la fin du prochain tour de Brick.";
+ if(hit&&a.key==="shocking")text+=" · pas d’Opportunity Attack jusqu’au début du prochain tour de la cible.";
+ s.results.push(text);s.last=text;log(text);a.done++;a.hex=false;a.adv=false;a.dis=false;if(a.done===a.total)s.pending=null;
+ })}
+function closeAttacks(){if(s.pending&&confirm("Clore les jets restants ? Action / slot déjà dépensés."))change(()=>{s.pending=null},"Résolution interrompue par le joueur.")}
+function basic(t,k){if(!own()||s[k]||s.pending)return;change(()=>{s[k]=t;s.restOpen=false},t)}
+function mirrorHit(redirect){if(!s.mirror)return;change(()=>{if(redirect){s.mirror--;if(!s.mirror)s.mirrorLeft=0}},redirect?"Mirror Image : un double a absorbé la touche.":"Mirror Image : Brick est touché si l’attaque n’est pas annulée autrement.")}
+function fireRiposte(){if(!s.fire||!alive())return;change(()=>{endInvisSelf();s.last="Fire Shield : riposte 2d8 "+(s.fire==="warm"?"Fire":"Cold")+" ; aucune Reaction ni slot consommé.";log(s.last)})}
+function healValue(v){s.hp=Math.min(C.hp,s.hp+v);if(s.hp>0){s.ds=s.df=0;s.stable=false}}
+function heal(){let v=n("hpAmount");if(!v||s.dead)return;change(()=>healValue(v),"Soins : "+v)}
+function temp(){let v=n("hpAmount");if(!v||s.dead)return;change(()=>s.temp=Math.max(s.temp,v),"Temporary HP : "+v+" (non cumulatifs).")}
+function damageValue(raw,kind){return (s.fire==="warm"&&kind==="cold")||(s.fire==="cold"&&kind==="fire")?Math.floor(raw/2):raw}
+function damage(){let raw=n("hpAmount");if(!raw||s.dead)return;let v=damageValue(raw,$("damageType")?.value),crit=$("damageCrit")?.checked;change(()=>{
+ let before=s.hp,actual=Math.max(0,v-s.temp);s.temp=Math.max(0,s.temp-v);s.hp=Math.max(0,s.hp-actual);
+ if(v>0){if(actual>=before+C.hp){s.dead=true;s.hp=0}else if(before===0){s.stable=false;s.df=Math.min(3,s.df+(crit?2:1));if(s.df>=3)s.dead=true}if(!s.hp){endConc();s.pending=null}else if(s.conc)s.checks.push(Math.min(30,Math.max(10,Math.floor(v/2))))}
+ log("Dégâts : "+raw+(raw!==v?" → "+v+" après résistance":"")+" ; HP "+s.hp+", temp "+s.temp+".")
+ })}
+function concResult(ok){if(!s.checks.length)return;change(()=>{s.checks.shift();if(!ok)endConc()},ok?"Concentration maintenue.":"Concentration perdue.")}
+function death(v){if(s.hp||s.dead||s.stable)return;change(()=>{if(v===20)healValue(1);else if(v===1)s.df+=2;else if(v>=10)s.ds++;else s.df++;if(s.df>=3)s.dead=true;else if(s.ds>=3){s.stable=true;s.ds=s.df=0}},"Death Save : "+v)}
+function useHD(){let count=n("hdCount"),total=n("hdHeal");if(!s.restOpen||!count||count>s.hd||!Number.isFinite(total)||total<count*3||total>count*10||!alive()){alert("Entrer un total valide de 1d8 + 2 par dé.");return}change(()=>{s.hd-=count;healValue(total)},"Hit Dice : "+count+" ; soins "+total)}
+const minutes=r=>r>=600?Math.floor(r/600)+" h "+Math.floor(r%600/10)+" min":r>=10?Math.floor(r/10)+" min "+(r%10?r%10+" tour(s)":""):r+" tour(s)";
+function btn(t,fn,dis=false,cls="",id=""){return '<button'+(id?' id="'+id+'"':'')+' class="'+cls+'" onclick="'+esc(fn)+'"'+(dis?" disabled":"")+'>'+esc(t)+'</button>'}
+function check(id,label,checked,fn="",disabled=false){return '<label class="check"><input type="checkbox" id="'+id+'" '+(checked?'checked ':'')+(disabled?'disabled ':'')+(fn?'onchange="'+esc(fn)+'"':'')+'>'+esc(label)+'</label>'}
+function stat(t,v){return '<div class="stat"><small>'+esc(t)+'</small><strong>'+esc(v)+'</strong></div>'}
+function spellCard(k){let p=S[k],why=reason(k),tag=p.src==="Pact"?"1 slot L4":p.src==="Staff"?p.cost+" charge(s)":p.src==="Weapon"?"Attaque":"Gratuit";return '<button class="spell '+(s.selected===k?"selected ":"")+(why?"unavailable":"")+'" onclick="'+esc('select('+JSON.stringify(k)+',true)')+'" '+(s.pending?"disabled":"")+'><strong>'+esc(p.n)+'</strong><small>'+esc(tag+(p.conc?" · Conc.":"")+(p.rays>1?" · "+p.rays+" jets":"")+(why?" · Indisponible":""))+'</small></button>'}
+function spellView(){const k=s.selected,p=S[k],why=reason(k);return `<div class="title-row"><h2>${esc(p.n)}</h2><span class="pill">${esc(p.t)}</span></div>
+ <div class="row"><span class="tag">${p.src==="Pact"?"Pact Magic L4":p.src==="Staff"?p.cost+" charge(s)":p.src==="Weapon"?"Arme":"Gratuit"}</span><small>${esc(p.range)}${p.conc?" · Concentration "+minutes(p.conc):""}</small></div>
+ ${p.rays?'<div class="preview"><small>Jet d’attaque'+(p.rays>1?" · "+p.rays+" rayons":"")+'</small><div class="formula">1d20 + '+p.atk+'</div><small>Dégâts par touche</small><div class="formula">'+p.dice+'d'+p.die+(p.mod?' + '+p.mod:'')+' '+p.damage+'</div></div>':''}
+ ${p.save?'<div class="preview"><small>Sauvegarde de la cible</small><div class="formula">'+p.save+' DC '+DC+'</div>'+(p.damage?'<small>Dégâts</small><div class="formula">'+esc(p.damage)+'</div>'+(p.half?'<small>Moitié en cas de réussite.</small>':''):'')+'</div>':''}
+ <p>${esc(p.info)}</p>${k===s.repelCantrip?'<p class="green">Repelling Blast : cible Large ou inférieure, éloignement facultatif de 10 ft maximum par touche.</p>':""}
+ ${p.conc&&s.conc?'<p class="warn">⚠ Remplace la concentration actuelle : '+esc(S[s.conc]?.n||s.conc)+'.</p>':''}
+ ${k==="hex"?'<label>Caractéristique affectée <select id="hexAbility">'+["STR","DEX","CON","INT","WIS","CHA"].map(v=>'<option>'+v+'</option>').join("")+'</select></label>':''}
+ ${k==="fireShield"?'<label>Bouclier <select id="fireKind"><option value="warm">Chaud : résistance Cold, riposte Fire</option><option value="cold">Froid : résistance Fire, riposte Cold</option></select></label>':''}
+ ${k==="invis"?check("invisSelf","Brick est l’une des cibles",true)+'<label>Autres cibles (max. 3 au total) <input id="invisOthers" type="number" min="0" max="3" value="0"></label>':''}
+ ${k==="shadows"?check("dimConfirm","Brick est dans Dim Light ou Darkness",false):''}
+ ${p.versatile?check("twoHands","Utiliser l’arme à deux mains (1d"+p.versatile+")",false):''}
+ ${p.t==="Reaction"?check("triggerConfirm","Le déclencheur de la Reaction est confirmé",false):''}
+ ${why?'<p class="warn">'+esc(why)+'</p>':''}
+ ${btn(p.src==="Weapon"?"Engager l’attaque":"Lancer / activer","cast("+JSON.stringify(k)+")",!!why,"primary","castBtn")}`;
+}
+function pendingView(){let a=s.pending,p=S[a.key];let net=a.adv===a.dis?"normal":a.adv?"Advantage":"Disadvantage";return `<div class="title-row"><h2>${esc(p.n)} · jet ${a.done+1}/${a.total}</h2><span class="pill">${a.done}/${a.total} résolus</span></div>
+ <div class="progress"><div style="width:${100*a.done/a.total}%"></div></div>
+ ${s.invisSelf?'<p class="hint">Brick invisible : confirmer Advantage si la cible ne le voit pas. Invisibilité de Brick cessera après le premier jet.</p>':''}
+ ${check("adv","Advantage",a.adv,"attackSet('adv',this.checked)")}${check("dis","Disadvantage (ex. cible hostile à 5 ft pour un sort à distance)",a.dis,"attackSet('dis',this.checked)")}
+ ${s.conc==="hex"&&!s.hexPending?check("hexTarget","Ce jet vise la cible affectée par Hex (+1d6)",a.hex,"attackSet('hex',this.checked)"):""}
+ <div class="preview selected-ray"><small>Jet d’attaque</small><div class="formula">1d20 + ${p.atk}</div><p class="hint">${net==="normal"?"Jet normal":net==="Advantage"?"2d20, garder le meilleur":"2d20, garder le plus faible"}</p><small>Dégâts si touche</small><div class="formula">${esc(attackFormula())}</div><small>Critique : ${esc(attackFormula(true))}</small></div>
+ <div class="actionline">${btn("Touché ("+(a.done+1)+"/"+a.total+")","resolveAttack('hit')",false,"primary","hitBtn")}${btn("Manqué ("+(a.done+1)+"/"+a.total+")","resolveAttack('miss')",false,"","missBtn")}${btn("Critique ("+(a.done+1)+"/"+a.total+")","resolveAttack('crit')",false,"alt","critBtn")}</div>${btn("Clore les jets restants","closeAttacks()")}`;
+}
+function render(){
+ $("app").innerHTML=`
+ <section><div class="title-row"><h2>Brick · État</h2><span class="pill">CA ${ac()} · Speed ${C.speed} ft</span></div>
+ <div class="stats">${stat("HP",s.hp+"/"+C.hp)}${stat("Temporary HP",s.temp)}${stat("Hit Dice",s.hd+"/"+C.hd+" d8")}${stat("Spell Attack / DC","+"+ATK+" / "+DC)}</div>
+ <div class="progress"><div style="width:${100*s.hp/C.hp}%"></div></div>
+ ${s.dead?'<p class="red">Mort — intervention du MJ.</p>':!s.hp?'<p class="red">'+(s.stable?"Stable à 0 HP":"0 HP — Death Saving Throws")+'</p>':''}
+ <div class="row"><label>Points <input id="hpAmount" type="number" inputmode="numeric" min="1" placeholder="Montant"></label><label>Type de dégâts <select id="damageType"><option value="other">Autre / déjà ajusté</option><option value="fire">Fire</option><option value="cold">Cold</option></select></label></div>
+ ${!s.hp?check("damageCrit","Critique subi à 0 HP",false):""}
+ <div class="buttons">${btn("− Dégâts","damage()",s.dead,"danger")}${btn("+ Soins","heal()",s.dead,"primary")}${btn("Temporary HP","temp()",s.dead)}${btn("Annuler dernière opération","undoLast()",!undo)}</div>
+ ${s.fire?'<p class="hint">Fire Shield : les dégâts '+(s.fire==="warm"?"Cold":"Fire")+' saisis avant résistance sont réduits de moitié.</p>':''}
+ ${!s.hp&&!s.dead&&!s.stable?'<p>Death Saves : '+s.ds+'/3 réussites · '+s.df+'/3 échecs</p><div class="buttons">'+btn("1 naturel","death(1)")+btn("2–9","death(2)")+btn("10–19","death(10)")+btn("20 naturel","death(20)")+'</div>':''}
+ ${s.restOpen?'<hr><h3>Hit Dice — Short Rest</h3><div class="row"><label>Dés <input id="hdCount" type="number" min="1" max="'+s.hd+'" value="1"></label><label>Total soins (1d8 + 2 par dé) <input id="hdHeal" type="number" min="1"></label></div>'+btn("Dépenser Hit Dice","useHD()",!s.hd):''}
+ </section>
+ <section><div class="title-row"><h2>Pact Magic · Niveau 4</h2><span class="pill">${s.slots}/${C.slots} slots</span></div><div class="slots">${[1,2].map(i=>'<div class="slot '+(i<=s.slots?"ready":"spent")+'"><strong>IV</strong><div>'+(i<=s.slots?"Disponible":"Dépensé")+'</div></div>').join("")}</div>
+ ${s.slotOwn&&!s.turnEnded?'<p class="warn">Un slot a déjà été dépensé durant ce tour. Cantrips, invocations et sorts de charges restent possibles si leur action est libre.</p>':''}
+ <div class="buttons">${btn("Magical Cunning · +1 slot ("+(s.cunning?"1/1":"0/1")+")","cunning()",!alive()||!s.cunning||s.slots===C.slots||!!s.pending)}${btn("Dark One’s Own Luck · +1d10 ("+(s.luck?"1/1":"0/1")+")","luck()",!alive()||!s.luck,"alt")}</div><small>Magical Cunning : rituel de 1 minute. Luck : test de caractéristique ou sauvegarde, jamais un jet d’attaque. Tous deux se rechargent au Long Rest.</small>
+ </section>
+ <section><h2>Tour ${s.round}${s.turnEnded?" · tours adverses":""}</h2><div class="stats">${stat("Action",s.action||"Libre")}${stat("Bonus Action",s.bonus||"Libre")}${stat("Reaction",s.reaction||"Libre")}</div><div class="buttons">${btn("Fin du tour","finishTurn()",!own()||!!s.pending)}${btn("Tour suivant","nextTurn()",s.dead||!!s.pending,"primary")}${btn("Reset / Fin du combat","resetCombat()")}${btn("Short Rest","rest(false)",!alive()||!!s.pending)}${btn("Long Rest","rest(true)",!alive()||!!s.pending)}</div>
+ <div class="buttons" style="margin-top:10px">${["eldritch","hex","ray","fireball","shield","counter"].map(k=>btn(S[k].n,"select("+JSON.stringify(k)+",true)",!!s.pending,reason(k)?"":"alt")).join("")}</div>
+ <details><summary>Actions et Bonus Actions génériques</summary><div class="buttons">${["Dash","Disengage","Dodge","Help","Hide","Ready (MJ)","Search","Utilize / autre (MJ)"].map(t=>btn(t,"basic("+JSON.stringify(t)+",'action')",!own()||!!s.action||!!s.pending)).join("")}${btn("Potion / autre Bonus Action (MJ)","basic('Autre Bonus Action','bonus')",!own()||!!s.bonus||!!s.pending)}</div></details>
+ </section>
+ <section><h2>Concentration et effets actifs</h2>
+ ${s.conc?'<div class="effect"><strong>'+esc(S[s.conc]?.n||s.conc)+' · '+esc(minutes(s.concLeft))+'</strong><p>'+esc(S[s.conc]?.info||"")+'</p>'+btn("Arrêter la concentration","stopConc()")+'</div>':'<p class="muted">Aucune concentration active.</p>'}
+ ${s.conc==="hex"?'<div class="effect"><strong>Hex · '+esc(s.hexAbility)+'</strong><p>'+(s.hexPending?"Cible à 0 HP : "+(s.round>=s.hexRound?"transfert disponible":"attendre le prochain tour"):"Cible maudite : +1d6 Necrotic par touche, si elle est sélectionnée.")+'</p><div class="buttons">'+btn("Cible Hex réduite à 0 HP","defeatedHex()",s.hexPending)+btn("Transférer Hex — Bonus Action","transfer()",!own()||!!s.bonus||!s.hexPending||s.round<s.hexRound||!!s.pending,"primary")+'</div></div>':''}
+ ${s.invisSelf||s.invisOthers?'<p class="green">Invisible : '+(s.invisSelf?"Brick ":"")+(s.invisOthers?"· "+s.invisOthers+" autre(s) cible(s)":"")+'. Les autres cibles sont à gérer avec le MJ.</p>':''}
+ ${s.checks.length?'<div class="effect"><strong>Concentration : CON 1d20 + '+C.con+' · DC '+s.checks[0]+'</strong><p>'+s.checks.length+' jet(s) en attente.</p><div class="buttons">'+btn("Save réussi","concResult(true)",false,"primary")+btn("Save échoué","concResult(false)",false,"danger")+btn("Ajouter Luck +1d10","luck()",!s.luck||!alive(),"alt")+'</div></div>':''}
+ ${s.armor?'<p class="green">Mage Armor · '+minutes(s.armor)+' · CA de base 14.</p>':''}
+ ${s.shield?'<p class="green">Shield · +5 CA jusqu’au début du prochain tour.</p>':''}
+ ${s.jump?'<p class="green">Jump · '+minutes(s.jump)+' · saut 30 ft pour 10 ft de mouvement, 1 fois / tour.</p>':''}
+ ${s.mirror?'<div class="effect"><strong>Mirror Image · '+s.mirror+'/3 doubles · '+minutes(s.mirrorLeft)+'</strong><p>Sur une touche, lancer '+s.mirror+'d6 ; au moins un 3+ redirige l’attaque (si l’ennemi est affecté).</p><div class="buttons">'+btn("Double touché / détruit","mirrorHit(true)",false,"primary")+btn("Brick touché","mirrorHit(false)")+'</div></div>':''}
+ ${s.fire?'<div class="effect"><strong>Fire Shield · '+minutes(s.fireLeft)+'</strong><p>Résistance '+(s.fire==="warm"?"Cold":"Fire")+' · riposte '+(s.fire==="warm"?"Fire":"Cold")+' 2d8 si une attaque de mêlée à 5 ft touche Brick.</p>'+btn("Riposte 2d8 — sans Reaction","fireRiposte()",!alive(),"alt")+'</div>':''}
+ <div class="effect"><strong>Dark One’s Blessing · '+THP+' Temporary HP</strong><p>Brick élimine un ennemi, ou un ennemi tombe à 0 HP à moins de 10 ft de lui. Confirmer le déclencheur.</p>${btn("Gagner "+THP+" Temporary HP","bless()",!alive(),"primary")}</div>
+ <details><summary>Temps écoulé hors combat</summary><div class="row"><label>Minutes <input id="minutes" type="number" min="1" value="1"></label>${btn("Avancer le temps","timeElapsed()",!!s.pending)}</div></details>
+ </section>
+ <section><h2>Choisir une option de combat</h2>${groups.map(([name,keys])=>'<div class="spell-group"><h3>'+esc(name)+'</h3><div class="spellgrid">'+keys.map(spellCard).join("")+'</div></div>').join("")}</section>
+ <section id="spellDetail">${s.pending?pendingView():spellView()}
+ ${s.results.length||s.last?'<div class="success-panel" role="status">'+(s.results.length?s.results.map(x=>'<p>'+esc(x)+'</p>').join(""):'<p>'+esc(s.last)+'</p>')+'</div>':''}
+ ${s.conc==="hex"&&!s.hexPending?'<div class="buttons">'+btn("Cible Hex réduite à 0 HP","defeatedHex()",false,"")+btn("Élimination admissible · +8 Temporary HP","bless()",!alive(),"primary")+'</div>':s.results.length||s.last?'<div class="buttons">'+btn("Élimination admissible · +8 Temporary HP","bless()",!alive(),"primary")+'</div>':''}
+ </section>
+ <section><h2>Staff of Defense &amp; armure</h2><div class="stats">${stat("CA actuelle",ac())}${stat("Charges",s.staffBroken?"Détruit":s.staffCharges+"/10")}</div>
+ ${check("armorWorn","Leather Armor portée (CA 12)",s.armorWorn,"condition('armorWorn',this.checked)")}${check("staffAttuned","Staff accordé (attunement confirmé)",s.staffAttuned,"condition('staffAttuned',this.checked)",s.staffBroken)}${check("staffHeld","Staff tenu en main",s.staffHeld,"condition('staffHeld',this.checked)",s.staffBroken)}
+ <p class="hint">Attunement + staff tenu = +1 CA. Les changements d’équipement sont validés par le MJ ; Mage Armor exige de ne pas porter d’armure.</p>
+ ${s.staffLastCheck?'<div class="effect"><p class="warn">Dernière charge dépensée : lancer 1d20. Sur 1, staff détruit.</p><div class="buttons">'+btn("1 naturel — détruit","staffCheck(true)",false,"danger")+btn("2–20 — intact","staffCheck(false)")+'</div></div>':''}
+ <details><summary>Charges et recharge à l’aube</summary><div class="row"><label>Charges actuelles <input type="number" id="chargeInput" min="0" max="10" value="${s.staffCharges}"></label>${btn("Enregistrer","setStaff()",s.staffBroken)}</div><div class="row"><label>Résultat du d6 à l’aube <input id="dawnDie" type="number" min="1" max="6"></label>${btn("Récupérer 1d6 + 4","dawn()",s.staffBroken)}</div><small>Pas de recharge automatique au repos. Les charges reviennent à l’aube.</small></details>
+ </section>
+ <section><h2>Saving Throws</h2><p>STR +0 · DEX +1 · CON +2 · INT +3 · WIS +3 · CHA +4</p><p>Gnome Cunning (race de la fiche) : Advantage aux saves INT, WIS et CHA contre la magie.</p></section>
+ <section><h2>Journal</h2><div id="log">${esc(s.log.slice(0,40).join("\n")||"Aucune action enregistrée.")}</div><details><summary>Réglage de l’invocation (MJ)</summary><label>Repelling Blast — cantrip choisi <select onchange="condition('repelCantrip',this.value)"><option value="eldritch" ${s.repelCantrip==="eldritch"?"selected":""}>Eldritch Blast</option><option value="chill" ${s.repelCantrip==="chill"?"selected":""}>Chill Touch</option></select></label><small>Une invocation ne s’applique qu’à un cantrip choisi. Réglage à modifier uniquement avec validation du MJ.</small></details><details><summary>Rappels et limites</summary><ul class="rule-list"><li>Warlock 2024, Spell Sniper 2014 et Rock Gnome de la fiche. Le patron est narratif.</li><li>Repelling Blast associé à un cantrip de Warlock déterminé, cible Large au maximum. Spell Sniper double la portée des sorts d’attaque à distance et ignore half / three-quarters cover.</li><li>Les jets, distances, cibles, composantes des sorts, immunités et déclencheurs sont résolus par les joueurs et le MJ. Aucun suivi d’inventaire, matériel, ou consommable.</li><li>Les durées sont estimées à 6 secondes par tour, et le temps hors combat est saisi manuellement. La fin du combat ne supprime pas les effets actifs.</li><li>Un slot par tour ; utiliser « Fin du tour » pour les Reactions hors du tour de Brick. Cas inhabituels (tour gratuit, Ready, etc.) à arbitrer.</li><li>Les bonus ne se cumulent pas au-delà de leurs règles, et les PV temporaires ne s’additionnent pas. Les jours/aubes sont confirmés manuellement.</li></ul></details></section>
+ <small>Sauvegarde locale · D&amp;D Beyond reste la fiche de référence.</small>`;
+}
+normalize();render();
+if(location.protocol!=="file:"&&"serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(console.error);
+</script></body></html>
