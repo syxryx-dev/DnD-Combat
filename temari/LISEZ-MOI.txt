@@ -1,0 +1,8 @@
+TEMARI — ASSISTANT TACTIQUE V1
+Test PC : décompresser le ZIP, ouvrir index.html dans Brave. Les autres fichiers servent à la PWA.
+
+Publication GitHub Pages : dans le dépôt DnD-Combat existant, créer un sous-dossier temari/ et y téléverser les cinq fichiers index.html, manifest.webmanifest, sw.js, icon-192.png et icon-512.png. NE PAS remplacer ceux de Gerald à la racine. Une fois la publication achevée, l'adresse de Temari devrait être https://syxryx-dev.github.io/DnD-Combat/temari/. Les données tactiques sont publiques mais les états de combat restent locaux à chaque navigateur. Aucune connexion à D&D Beyond.
+
+iPad : ouvrir l'adresse de Temari dans Safari, Partager, Sur l'écran d'accueil. Ouvrir une fois en ligne et vérifier le mode avion. Ne pas conserver une vieille version de la page en cours d'installation. Les sauvegardes de Temari et de Gerald sont indépendantes.
+
+Le joueur lance ses dés. Les règles 2014 et règles maison confirmées sont intégrées. Les états tactiques, interactions d'armes et cas particuliers non couverts sont arbitrés par le MJ.

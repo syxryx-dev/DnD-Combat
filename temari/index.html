@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171c24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Temari — Assistant tactique</title>
+<style>
+:root{color-scheme:dark;--bg:#171c24;--panel:#242d39;--border:#445060;--accent:#e6c58a;--muted:#c1c9d4;--green:#9ee6b7;--red:#ffa9a6}
+*{box-sizing:border-box}
+body{background:var(--bg);color:#eee;font:16px system-ui,sans-serif;max-width:1040px;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{margin:4px 0 18px} h1{font-size:27px;margin:0 0 6px}h2{font-size:20px;color:var(--accent);margin:0 0 12px}h3{font-size:16px;margin:12px 0 8px}p{margin:8px 0 12px;line-height:1.45}small,.muted{color:var(--muted);line-height:1.4}
+section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid section{margin:0}
+button,select,input{font:inherit;border-radius:7px;border:1px solid #667588;background:#344256;color:white;min-height:44px;padding:9px 12px}button{cursor:pointer;touch-action:manipulation;text-align:left}button:disabled{opacity:.4;cursor:default}button.primary{background:#34654d;border-color:#559674}button.danger{background:#663938;border-color:#a66a65}button.alt{background:#514565;border-color:#79698f}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.buttons>button{flex:0 1 auto}
+label{display:block;margin:7px 0;line-height:1.4}label.check{display:flex;gap:10px;align-items:center;min-height:44px;margin:2px 0}input[type=checkbox]{width:21px;height:21px;min-height:0;accent-color:#bd9a56;flex-shrink:0}label[hidden], [hidden]{display:none!important}
+select{max-width:100%;width:auto}input[type=number]{width:100px} .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.stats{display:flex;gap:11px;flex-wrap:wrap;margin:12px 0}.stat{background:#1b232e;border-radius:8px;padding:10px 12px;flex:1 1 112px}.stat small{display:block}.stat strong{font-size:20px;display:block;margin-top:3px}
+.progress{height:10px;border-radius:8px;background:#121921;overflow:hidden;margin:10px 0}.progress>div{height:100%;background:#67b589}.green{color:var(--green)}.warn{color:var(--accent)}.red{color:var(--red)}.pill{font-size:12px;border:1px solid #647489;border-radius:99px;padding:4px 8px;white-space:nowrap}.title-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.preview{background:#18212c;border:1px solid #596c80;border-radius:9px;padding:14px;margin:12px 0}.formula{font-size:22px;font-weight:700;overflow-wrap:anywhere;margin:4px 0 10px}.detail{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:4px 0}.hint{font-size:14px;line-height:1.4;margin:5px 0 12px}.success-panel{border-left:3px solid #78c99b;padding:10px 12px;background:#20372e;border-radius:5px;margin:12px 0}.rule-list{padding-left:22px;line-height:1.5;color:#c1c9d4}details{margin-top:10px}summary{cursor:pointer;color:var(--accent);min-height:40px;padding:9px 0}
+#log{white-space:pre-wrap;font-size:14px;line-height:1.5;max-height:300px;overflow:auto}hr{border:0;border-top:1px solid var(--border);margin:14px 0}.actionline{display:flex;gap:8px;flex-wrap:wrap}.actionline button{flex:1 1 140px;text-align:center}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.formula{font-size:19px}section{padding:13px}.buttons>button{flex-grow:1}}
+</style>
+</head>
+<body>
+<header><h1>Temari · Barbarian Berserker 7</h1><div class="muted">Human · Règles 2014 · Assistant tactique V1</div></header>
+<main id="app"></main>
+<script>
+"use strict";
+const C={name:"Temari",maxHP:72,hd:7,hdDie:12,str:4,con:2,prof:3,rageMax:4,rageDamage:2,ac:17,speed:40};
+const W={
+ great1:{name:"Greataxe +1",die:12,magic:1,type:"Slashing",heavy:true,two:true,silver:true},
+ great:{name:"Greataxe",die:12,type:"Slashing",heavy:true,two:true},
+ battle:{name:"Battleaxe",die:8,versatile:10,type:"Slashing"},
+ hand1:{name:"Handaxe 1",die:6,light:true,thrown:true,range:"20/60 ft",type:"Slashing"},
+ hand2:{name:"Handaxe 2",die:6,light:true,thrown:true,range:"20/60 ft",type:"Slashing"},
+ javelin:{name:"Javelin",die:6,thrown:true,range:"30/120 ft",type:"Piercing"},
+ morning:{name:"Morningstar",die:8,type:"Piercing"},
+ staff:{name:"Bâton à plumes (Quarterstaff)",die:6,versatile:8,type:"Bludgeoning"},
+ unarmed:{name:"Unarmed Strike",die:0,magic:1,type:"Bludgeoning"}
+};
+const KEY="temari-tactical-v1";
+const $=id=>document.getElementById(id);
+const initial=()=>({hp:C.maxHP,temp:0,hd:C.hd,ex:0,dead:false,stable:false,ds:0,df:0,round:1,turnEnded:false,action:"",bonus:"",reaction:false,attackLeft:0,attackStarted:false,attackDeclared:false,reckless:false,gwmReady:false,dualReady:[],attacked:false,tookDamage:false,rages:C.rageMax,rage:0,frenzy:false,bracelet:0,braceletReady:true,tattoo:0,tattooReady:true,invisible:0,main:"great1",off:"none",shield:false,armor:true,availableHand1:true,availableHand2:true,javelins:4,potions:{greater:1,superior:2,invisibility:1,dust:1},mode:"normal",weapon:"great1",thrown:false,twoHand:false,gwm:false,kill:false,log:[],last:"",restOpen:false,surprised:false});
+let s=initial(),undo=null;
+try{const saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&typeof saved==="object")s={...s,...saved,potions:{...s.potions,...saved.potions}}}catch{}
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=(id)=>{const v=Number($(id)?.value);return Number.isSafeInteger(v)&&v>=0?v:NaN};
+const str=()=>s.bracelet>0?5:C.str;
+const maxHP=()=>s.ex>=4?Math.floor(C.maxHP/2):C.maxHP;
+const speed=()=>s.ex>=5?0:s.ex>=2?C.speed/2:C.speed;
+const canAct=()=>s.hp>0&&!s.dead&&s.ex<6;
+const avail=w=>!!W[w]&&(w!=="hand1"||s.availableHand1)&&(w!=="hand2"||s.availableHand2)&&(w!=="javelin"||s.javelins>0);
+const equipped=()=>[...new Set([s.main,s.off,"unarmed"].filter(avail))];
+const dual=()=>!s.shield&&W[s.main]?.light&&W[s.off]?.light&&s.main!==s.off&&avail(s.main)&&avail(s.off);
+const bonusFree=()=>canAct()&&!s.turnEnded&&!s.bonus&&!s.surprised;
+const modeNames={normal:"Action",frenzy:"Frenzy",gwm:"Great Weapon Master",dual:"Two-Weapon Fighting",reaction:"Reaction"};
+function eligibility(mode){if(mode==="normal")return canAct()&&!s.turnEnded&&!s.surprised&&s.attackLeft>0;
+ if(mode==="reaction")return canAct()&&!s.reaction&&!s.surprised;
+ if(!bonusFree())return false;
+ if(mode==="frenzy")return s.rage>0&&s.frenzy&&s.round>s.rageStart;
+ if(mode==="gwm")return s.gwmReady;
+ if(mode==="dual")return !s.shield&&s.dualReady.some(w=>equipped().includes(w)&&W[w].light);
+ return false;
+}
+function options(){let a=equipped();if(s.mode==="dual")a=a.filter(w=>s.dualReady.includes(w)&&W[w].light);return a}
+function clearChecks(){s.thrown=false;s.twoHand=false;s.gwm=false;s.kill=false}
+function normalize(){if(!avail(s.main))s.main="unarmed";if(!avail(s.off)||s.off===s.main||W[s.main]?.two||W[s.off]?.two||s.shield)s.off="none";if(W[s.main]?.two)s.shield=false;
+ if(s.mode!=="normal"&&!eligibility(s.mode))s.mode="normal";
+ let a=options();if(!a.includes(s.weapon)){s.weapon=a[0]||"unarmed";clearChecks()}
+ const w=W[s.weapon];if(!w?.thrown||["gwm","frenzy","reaction"].includes(s.mode))s.thrown=false;if(!w?.versatile||s.shield||s.off!=="none")s.twoHand=false;if(!w?.heavy||s.thrown)s.gwm=false;
+ s.hp=Math.max(0,Math.min(maxHP(),s.hp));}
+function save(){normalize();try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}render()}
+function checkpoint(){undo=JSON.stringify(s)}
+function change(fn,message){checkpoint();fn();if(message)s.log.unshift("Tour "+s.round+" — "+message);s.log=s.log.slice(0,120);save()}
+function addLog(m){s.log.unshift("Tour "+s.round+" — "+m);s.log=s.log.slice(0,120)}
+function undoLast(){if(!undo)return;const old=JSON.parse(undo);undo=null;s=old;save()}
+function finishRage(reason){if(!s.rage)return;const frenzy=s.frenzy;s.rage=0;s.frenzy=false;if(frenzy){s.ex=Math.min(6,s.ex+1);s.hp=Math.min(s.hp,maxHP());if(s.ex===6){s.dead=true;s.hp=0}addLog("Frenzy terminée : +1 Exhaustion (niveau "+s.ex+").")}addLog("Rage terminée — "+reason)}
+function startRage(frenzy){if(!canAct()||s.turnEnded||s.bonus||!s.rages||s.rage)return;change(()=>{s.rages--;s.bonus=frenzy?"Rage + Frenzy":"Rage";s.rage=10;s.rageStart=s.round;s.frenzy=frenzy;s.surprised=false;},frenzy?"Rage + Frenzy : attaque de Frenzy à partir du prochain tour.":"Rage activée.")}
+function stopRage(){if(!bonusFree()||!s.rage)return;change(()=>{s.bonus="Terminer Rage";finishRage("arrêt volontaire")} )}
+function tickOther(rounds){for(const k of ["bracelet","tattoo","invisible"])s[k]=Math.max(0,s[k]-rounds)}
+function resetTactical(){Object.assign(s,{round:1,turnEnded:false,action:"",bonus:"",reaction:false,attackLeft:0,attackStarted:false,attackDeclared:false,reckless:false,gwmReady:false,dualReady:[],attacked:false,tookDamage:false,mode:"normal",surprised:false,last:""});s.weapon=s.main;clearChecks()}
+function endOwnTurn(){if(s.turnEnded)return;if(s.rage&&!s.attacked&&!s.tookDamage)finishRage("aucune attaque hostile ni dégât subi depuis le dernier tour");s.attacked=false;s.tookDamage=false;s.turnEnded=true;s.surprised=false;s.mode="normal";clearChecks();addLog("Fin du tour de Temari.");}
+function finishTurn(){if(s.turnEnded||s.dead)return;change(()=>endOwnTurn())}
+function nextTurn(){if(s.dead)return;change(()=>{if(!s.turnEnded)endOwnTurn();if(s.rage){if(s.rage===1)finishRage("durée maximale atteinte");else s.rage--}tickOther(1);s.round++;Object.assign(s,{turnEnded:false,action:"",bonus:"",reaction:false,attackLeft:0,attackStarted:false,attackDeclared:false,reckless:false,gwmReady:false,dualReady:[],mode:"normal",surprised:false,last:"",restOpen:false});clearChecks();s.weapon=s.main;addLog("Nouveau tour.");})}
+function combatReset(){if(!confirm("Terminer le combat ? Rage prend fin (Frenzy ajoute 1 Exhaustion). Les autres effets et ressources sont conservés."))return;change(()=>{finishRage("fin du combat");resetTactical();s.restOpen=false},"Fin du combat : ressources conservées.")}
+function rest(long){if(!canAct()){alert("Repos à valider par le MJ à 0 HP ou si le personnage est mort.");return}if(!confirm(long?"Confirmer Long Rest ?":"Confirmer Short Rest ?"))return;change(()=>{finishRage("repos");resetTactical();tickOther(long?4800:600);s.restOpen=!long;if(long&&!s.dead){s.rages=C.rageMax;s.braceletReady=true;s.ex=Math.max(0,s.ex-1);s.hp=maxHP();s.temp=0;s.hd=Math.min(C.hd,s.hd+Math.floor(C.hd/2));s.ds=s.df=0;s.stable=false;}},long?"Long Rest : HP, Rage, bracelet, +3 Hit Dice maximum, -1 Exhaustion (si alimentation et hydratation suffisantes). Tatouage : recharge à l’aube séparément.":"Short Rest : Hit Dice disponibles; Rage et bracelet non rechargés.")}
+function activate(k){if(!bonusFree())return;if(k==="bracelet"&&s.braceletReady){change(()=>{s.braceletReady=false;s.bracelet=100;s.bonus="Bracelet"},"Bracelet : STR 21 pendant 10 min.")}if(k==="tattoo"&&s.tattooReady){change(()=>{s.tattooReady=false;s.tattoo=10;s.bonus="Eldritch Maul"},"Eldritch Maul : +1d6 Force et attaques de mêlée jusqu’à 15 ft pendant 1 min.")}}
+function dawn(){if(s.tattooReady||!confirm("La nouvelle aube est-elle passée ?"))return;change(()=>{s.tattooReady=true},"Tatouage rechargé à l’aube.")}
+function expire(k){if(!s[k]||!confirm("Terminer cet effet (durée écoulée / MJ) ?"))return;change(()=>s[k]=0,"Effet terminé : "+k)}
+function elapsed(){const m=n("minutes");if(!m)return;change(()=>{if(s.rage)finishRage("temps hors combat");tickOther(m*10)},m+" minute(s) écoulée(s) hors combat.")}
+function equip(hand,w){if(w!=="none"&&!avail(w))return;change(()=>{s[hand]=w;if(hand==="main"&&W[w]?.two){s.off="none";s.shield=false}if(hand==="off"&&w!=="none")s.shield=false;s.mode="normal";s.weapon=s.main;clearChecks()})}
+function setShield(v){change(()=>{s.shield=v;if(v){s.off="none";if(W[s.main]?.two)s.main="unarmed"}s.mode="normal";s.weapon=s.main;clearChecks()})}
+function recover(w){if(!confirm("Récupération de l’arme confirmée par le MJ ?"))return;change(()=>{if(w==="javelin")s.javelins=Math.min(4,s.javelins+1);else if(w==="hand1")s.availableHand1=true;else s.availableHand2=true},"Arme récupérée : "+W[w].name)}
+function attackAction(){if(!canAct()||s.turnEnded||s.action||s.surprised)return;change(()=>{s.action="Attack";s.attackStarted=true;s.attackLeft=2;s.mode="normal";s.weapon=s.main;clearChecks();s.restOpen=false},"Attack Action — 2 attaques.")}
+function otherAction(a){if(!canAct()||s.turnEnded||s.action||s.surprised)return;change(()=>{s.action=a;s.restOpen=false},a)}
+function prepare(mode){if(!eligibility(mode))return;change(()=>{s.mode=mode;s.weapon=(options()[0]||s.main);clearChecks()})}
+function selectWeapon(v){if(options().includes(v)){s.weapon=v;clearChecks();save()}}
+function setCheck(k,v){s[k]=v;save()}
+function reckless(v){if(s.attackDeclared||s.mode==="reaction"||!canAct())return;s.reckless=v;save()}
+function attackDetails(critical=false){
+ const w=W[s.weapon]||W.unarmed,melee=!s.thrown,unarmed=s.weapon==="unarmed",twf=s.mode==="dual",magic=w.magic||0,heavy=w.heavy&&melee;
+ let base=str()+C.prof+magic,penalty=s.gwm&&heavy?5:0,die=s.twoHand&&w.versatile?w.versatile:w.die;
+ let rage=s.rage&&melee?C.rageDamage:0,tattoo=s.tattoo&&melee?1:0,mod=twf?0:str(),gwm=penalty?10:0;
+ let d=(die? (critical?2:1)+"d"+die : "1"),terms=[d,mod,magic,rage,gwm,tattoo?(critical?"2d6":"1d6"):0].filter(x=>x!==0);
+ let advantage=(s.mode!=="reaction"&&s.reckless&&melee),dis=s.ex>=3;
+ let atk="1d20 + "+(C.str+C.prof+magic)+(s.bracelet?" + 1":"")+(penalty?" − 5":"");
+ if(s.bracelet||penalty)atk+=" (1d20 + "+(base-penalty)+")";
+ return {w,unarmed,melee,die,base,penalty,rage,tattoo,mod,magic,gwm,advantage,dis,atk,formula:terms.join(" + "),fixed:mod+magic+rage+gwm,weaponDice:d,crit:critical}
+}
+function canResolve(){return eligibility(s.mode)&&options().includes(s.weapon)&&avail(s.weapon)}
+function resolve(result){if(!canResolve())return;let d=attackDetails(result==="crit"),mode=s.mode,w=s.weapon,hit=result!=="miss",kill=s.kill&&hit;change(()=>{
+ let label=mode==="normal"?"Attaque "+(3-s.attackLeft)+"/2":modeNames[mode]+" 1/1";
+ if(mode==="normal"){s.attackLeft--;if(dual()&&W[w]?.light){let other=w===s.main?s.off:s.main;if(!s.dualReady.includes(other))s.dualReady.push(other)}}
+ else if(mode==="reaction")s.reaction=true;else s.bonus=modeNames[mode];
+ if(mode!=="reaction"){s.attackDeclared=true;if(!d.unarmed&&hit&&(result==="crit"||kill))s.gwmReady=true}
+ s.attacked=true;
+ if(s.thrown){if(w==="hand1")s.availableHand1=false;else if(w==="hand2")s.availableHand2=false;else if(w==="javelin")s.javelins--;if(!avail(w)){if(s.main===w)s.main="unarmed";if(s.off===w)s.off="none"}}
+ if(s.invisible)s.invisible=0;
+ let msg=label+" · "+d.w.name+(s.thrown?" (lancé)":"")+" — "+(hit?(result==="crit"?"critique":"touchée")+" : "+d.formula+" ("+d.w.type+(d.tattoo?" + Force":"")+")":"manquée");
+ if(mode!=="reaction"&&!d.unarmed&&hit&&(result==="crit"||kill))msg+=" · Great Weapon Master déclenché.";
+ s.last=msg;addLog(msg);s.mode="normal";clearChecks();s.weapon=avail(w)&&equipped().includes(w)?w:s.main;s.restOpen=false;
+})}
+function grapple(a){if(!eligibility("normal"))return;change(()=>{s.attackLeft--;s.attackDeclared=true;s.attacked=true;s.invisible=0;clearChecks();s.last=a+" : Athletics +"+str()+(s.rage?" (Advantage si pas de Disadvantage)":"");addLog(s.last)})}
+function damage(){let v=n("hpAmount");if(!v||s.dead)return;let type=$("damageType").value,raw=v;if(s.rage&&type==="physical"&&!$("alreadyAdjusted").checked)v=Math.floor(v/2);if(!v){change(()=>{},"Dégâts réduits à 0 par Rage.");return}let critical=$("damageCrit").checked;change(()=>{s.tookDamage=true;let before=s.hp,actual=Math.max(0,v-s.temp);s.temp=Math.max(0,s.temp-v);s.hp=Math.max(0,s.hp-actual);if(actual>=before+maxHP()){s.dead=true;s.hp=0}else if(before===0){s.stable=false;s.df=Math.min(3,s.df+(critical?2:1));if(s.df===3)s.dead=true}if(s.hp===0)finishRage("inconsciente");addLog("Dégâts "+raw+(v!==raw?" → "+v+" (résistance)":"")+" ; HP "+s.hp+(s.dead?" — mort":""))})}
+function healValue(v){s.hp=Math.min(maxHP(),s.hp+v);if(s.hp>0){s.ds=s.df=0;s.stable=false}}
+function heal(){let v=n("hpAmount");if(!v||s.dead)return;change(()=>healValue(v),"Soins : "+v)}
+function temporary(){let v=n("hpAmount");if(!v||s.dead)return;change(()=>s.temp=Math.max(s.temp,v),"Temporary HP : "+v)}
+function death(v){if(s.hp||s.dead||s.stable)return;change(()=>{if(v===20)healValue(1);else if(v===1)s.df+=2;else if(v>=10)s.ds++;else s.df++;if(s.df>=3)s.dead=true;else if(s.ds>=3){s.stable=true;s.ds=s.df=0}},"Death Save : "+v)}
+function useHD(){let count=n("hdCount"),total=n("hdHeal");if(!s.restOpen||!count||count>s.hd||total<count*(1+C.con)||total>count*(C.hdDie+C.con)||!Number.isFinite(total)||!canAct()){alert("Effectuer un Short Rest puis saisir un total valide de 1d12+2 par dé.");return}change(()=>{s.hd-=count;healValue(total)},"Hit Dice : "+count+" ; soins "+total)}
+function potion(kind){if(!bonusFree()||!s.potions[kind])return;let d=kind==="greater"?4:8,mod=d===4?4:8,v=n("potionHeal");if(!Number.isFinite(v)||v<d+mod||v>d*4+mod){alert("Saisir le total du jet "+d+"d4 + "+mod+".");return}change(()=>{s.potions[kind]--;s.bonus=kind==="greater"?"Potion Greater":"Potion Superior";healValue(v)},"Potion de soins : "+v)}
+function consume(kind){if(!canAct()||s.turnEnded||s.action||s.surprised||!s.potions[kind])return;change(()=>{s.potions[kind]--;s.action=kind==="dust"?"Dust of Disappearance":"Potion of Invisibility";if(kind==="invisibility")s.invisible=600;else s.last="Dust of Disappearance : lancer 2d4 minutes pour les créatures à 10 ft; suivi par le MJ."},kind==="dust"?"Dust of Disappearance utilisée (effet de groupe suivi par le MJ).":"Potion of Invisibility : jusqu’à 1 heure, fin si attaque ou sort.")}
+function setSurprise(v){if(s.round!==1||s.action||s.bonus||s.attackDeclared)return;change(()=>{s.surprised=v})}
+function btn(t,fn,disabled=false,cls="",id=""){return '<button'+(id?' id="'+id+'"':'')+' class="'+cls+'" onclick="'+esc(fn)+'"'+(disabled?" disabled":"")+'>'+esc(t)+'</button>'}
+function check(id,label,checked,fn,disabled=false){return '<label class="check"><input id="'+id+'" type="checkbox" '+(checked?'checked ':'')+(disabled?'disabled ':'')+'onchange="'+esc(fn)+'">'+esc(label)+'</label>'}
+function opt(v,t,sel){return '<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(t)+'</option>'}
+function stat(t,v){return '<div class="stat"><small>'+esc(t)+'</small><strong>'+esc(v)+'</strong></div>'}
+function reason(m){if(!canAct())return "Personnage incapable d’agir.";if(s.surprised)return "Surprise : entrer en Rage d’abord.";
+ if(s.bonus)return "Bonus Action utilisée : "+s.bonus+".";
+ if(m==="frenzy")return !s.rage||!s.frenzy?"Frenzy non active.":s.round<=s.rageStart?"Disponible au tour suivant.":"Disponible.";
+ if(m==="gwm")return !s.gwmReady?"Critique ou élimination avec une arme de mêlée requis pendant ce tour.":"Disponible.";
+ if(m==="dual")return s.shield?"Bouclier équipé.":!s.dualReady.some(w=>equipped().includes(w))?"Attaquer avec l’une des deux Handaxes équipées, puis utiliser l’autre.":"Disponible.";
+ return ""}
+function render(){
+ const disabled=!canAct()||s.turnEnded||s.surprised, d=attackDetails(),ac=(s.armor?C.ac:10+1+C.con)+(s.shield?2:0),a=options(),max=maxHP();
+ const attacksLabel=s.mode==="normal"?(s.attackLeft?"Attaque "+(3-s.attackLeft)+"/2":s.attackStarted?"2/2 — Action terminée":"Action non engagée"):modeNames[s.mode]+" 1/1";
+ const modeValid=canResolve(),explain=["Aucun","Disadvantage aux tests de caractéristique","Vitesse divisée par deux","Disadvantage aux attaques et Saving Throws","HP maximum divisés par deux","Vitesse 0","Mort"][s.ex]||"";
+ $("app").innerHTML=`
+ <section><div class="title-row"><h2>Hit Points</h2><span class="pill">AC ${ac} · Speed ${speed()} ft</span></div>
+ <div class="stats">${stat("HP",s.hp+" / "+max)}${stat("Temporary HP",s.temp)}${stat("Hit Dice",s.hd+" / "+C.hd+" d12")}${stat("Exhaustion",s.ex+" / 6")}</div>
+ <div class="progress" aria-label="Points de vie"><div style="width:${100*s.hp/max}%;background:${s.hp<=max/4?"#d47777":s.hp<=max/2?"#e0ac63":"#67b589"}"></div></div>
+ ${s.ex?'<p class="warn">Exhaustion : '+esc(explain)+' (effets cumulatifs).</p>':''}
+ ${s.dead?'<p class="red"><b>Mort — intervention du MJ requise.</b></p>':s.hp===0?'<p class="red"><b>'+(s.stable?'Stable à 0 HP':'À 0 HP — Death Saving Throws')+'</b></p>':''}
+ <div class="row"><label for="hpAmount">Points <input id="hpAmount" type="number" inputmode="numeric" min="1" placeholder="Montant"></label><label>Type de dégâts <select id="damageType"><option value="other">Autres / déjà ajustés</option><option value="physical">Bludgeoning / Piercing / Slashing</option></select></label></div>
+ ${s.rage?check("alreadyAdjusted","Résistance déjà appliquée par le MJ",false,"",false):'<input id="alreadyAdjusted" type="checkbox" hidden>'}
+ ${s.hp===0&&!s.dead?check("damageCrit","Dégâts d'un coup critique à 0 HP",false,"",false):'<input id="damageCrit" type="checkbox" hidden>'}
+ <div class="buttons">${btn("− Dégâts","damage()",s.dead,"danger")}${btn("+ Soins","heal()",s.dead,"primary")}${btn("Temporary HP","temporary()",s.dead)}${btn("Annuler dernière opération","undoLast()",!undo)}</div>
+ ${s.rage?'<p class="hint">Rage : dégâts physiques divisés par 2 (arrondi inférieur), sauf montant déjà ajusté. Entrer séparément les types de dégâts différents.</p>':''}
+ ${!s.hp&&!s.dead&&!s.stable?'<hr><b>Death Saves : '+s.ds+'/3 réussites · '+s.df+'/3 échecs</b><div class="buttons">'+btn("1 naturel","death(1)")+btn("2–9","death(2)")+btn("10–19","death(10)")+btn("20 naturel","death(20)")+'</div>':''}
+ ${s.restOpen?'<hr><h3>Hit Dice — Short Rest</h3><div class="row"><label>Dés dépensés <input id="hdCount" type="number" min=1 max="'+s.hd+'" value=1></label><label>Total soins (1d12+2 par dé) <input id="hdHeal" type="number" min=3></label></div>'+btn("Dépenser Hit Dice","useHD()",!s.hd||!canAct()):''}
+ </section>
+ <section><h2>Tour ${s.round}${s.turnEnded?" · tours adverses":""}</h2><div class="stats">${stat("Action",s.action||"Libre")}${stat("Bonus Action",s.bonus||"Libre")}${stat("Reaction",s.reaction?"Utilisée":"Libre")}${stat("Attaques Action",s.attackStarted?(2-s.attackLeft)+"/2":"0/2")}</div>
+ ${s.surprised?'<p class="warn">Surprise : Feral Instinct permet d’agir seulement si Rage est activée avant toute autre action.</p>':''}
+ <div class="buttons">${btn("Fin du tour (avant ennemis)","finishTurn()",s.turnEnded||s.dead)}${btn("Tour suivant","nextTurn()",s.dead,"primary")}${btn("Reset / Fin du combat","combatReset()")}${btn("Short Rest","rest(false)",!canAct())}${btn("Long Rest","rest(true)",!canAct())}</div>
+ ${s.round===1&&!s.action&&!s.bonus&&!s.attackDeclared?check("surprise","Surprise au début du combat",s.surprised,"setSurprise(this.checked)"):''}
+ </section>
+ <section><h2>Effets et ressources</h2><div class="stats">${stat("Rage",s.rages+"/"+C.rageMax+(s.rage?" · "+s.rage+" r.":""))}${stat("Bracelet",s.bracelet?s.bracelet+" r.":s.braceletReady?"Disponible":"Épuisé")}${stat("Tattoo",s.tattoo?s.tattoo+" r.":s.tattooReady?"Disponible":"Épuisé")}${stat("STR",s.bracelet?"21 (+5)":"18 (+4)")}</div>
+ ${s.rage?'<p class="green"><b>Rage '+(s.frenzy?" + Frenzy":"")+' active.</b> +2 dégâts de mêlée STR, résistance B/P/S, Advantage tests et saves STR, Mindless Rage (Charmed/Frightened neutralisés). '+(s.attacked||s.tookDamage?"Maintien satisfait pour ce tour.":"Attaquer un hostile ou subir des dégâts avant la fin du tour.")+'</p>':''}
+ ${s.reckless&&s.attackDeclared?'<p class="warn">Reckless Attack : les attaques contre Temari ont Advantage jusqu’au prochain tour.</p>':''}
+ ${s.bracelet?'<p>Bracelet : STR 21 ('+s.bracelet+' rounds restants). '+btn("Terminer effet","expire('bracelet')")+'</p>':''}
+ ${s.tattoo?'<p>Eldritch Maul : +1d6 Force, portée de mêlée 15 ft ('+s.tattoo+' rounds restants). '+btn("Terminer effet","expire('tattoo')")+'</p>':''}
+ ${s.invisible?'<p>Invisible · '+s.invisible+' rounds restants. Fin à la première attaque ou si sort lancé. '+btn("Terminer effet","expire('invisible')")+'</p>':''}
+ <details><summary>Temps écoulé hors combat / recharge</summary><div class="row"><label>Minutes <input id="minutes" type=number min=1 value=1></label>${btn("Avancer le temps","elapsed()")}${btn("Nouvelle aube — recharger Tattoo","dawn()",s.tattooReady)}</div><small>Bracelet 10 min; Tattoo 1 min. La recharge du Tattoo dépend de l’aube, pas d’un Long Rest.</small></details>
+ </section>
+ <div class="grid"><section><h2>Action</h2><div class="buttons">${btn("Attack — 2 attaques","attackAction()",disabled||!!s.action,"primary")}${["Dash","Dodge","Disengage","Help","Hide","Ready","Search","Utilize"].map(a=>btn(a,"otherAction("+JSON.stringify(a)+")",disabled||!!s.action)).join("")}</div><small>Grapple et Shove peuvent remplacer une attaque de l’Attack Action.</small></section>
+ <section><h2>Bonus Action</h2><div class="buttons">${btn("Rage","startRage(false)",!canAct()||s.turnEnded||!!s.bonus||!s.rages||!!s.rage,"primary")}${btn("Rage + Frenzy","startRage(true)",!canAct()||s.turnEnded||!!s.bonus||!s.rages||!!s.rage,"alt")}${btn("Terminer Rage","stopRage()",!bonusFree()||!s.rage)}${btn("Activer Bracelet","activate('bracelet')",!bonusFree()||!s.braceletReady)}${btn("Activer Eldritch Maul","activate('tattoo')",!bonusFree()||!s.tattooReady)}</div><p class="hint">Frenzy donne une attaque dès le tour suivant; +1 Exhaustion quand la Rage se termine.</p>${s.bonus?'<p class="warn">Bonus Action utilisée : '+esc(s.bonus)+'</p>':''}</section></div>
+ <section><h2>Armes équipées</h2><div class="row"><label>Main Hand <select id="mainWeapon" onchange="equip('main',this.value)">${Object.entries(W).filter(([w])=>avail(w)).map(([w,x])=>opt(w,x.name,s.main)).join("")}</select></label><label>Off Hand <select id="offWeapon" onchange="equip('off',this.value)">${opt("none","Main libre",s.off)}${W[s.main]?.two||s.shield?"":Object.entries(W).filter(([w,x])=>w!==s.main&&w!=="unarmed"&&!x.two&&avail(w)).map(([w,x])=>opt(w,x.name,s.off)).join("")}</select></label></div>
+ ${check("shield","Shield équipé (+2 AC)",s.shield,"setShield(this.checked)")}${check("armor","Splint personnalisée (Medium Armor, AC 17)",s.armor,"change(()=>s.armor=this.checked)") }
+ <small>Deux Handaxes seulement pour Two-Weapon Fighting. Manipulations et changements d’équipement validés manuellement.</small><div class="row"><span class="muted">Javelins : ${s.javelins}/4</span>${s.javelins<4?btn("Récupérer Javelin","recover('javelin')"):''}${!s.availableHand1?btn("Récupérer Handaxe 1","recover('hand1')"):''}${!s.availableHand2?btn("Récupérer Handaxe 2","recover('hand2')"):''}</div>
+ </section>
+ <section><h2>Résolution des attaques</h2><p><b>Attaques normales : ${s.attackStarted?2-s.attackLeft:0}/2</b> · Bonus Action : ${esc(s.bonus||"libre")}</p>
+ <div class="grid" style="gap:8px">${["frenzy","gwm","dual"].map(m=>'<div>'+btn(modeNames[m]+" — attaque 1/1","prepare("+JSON.stringify(m)+")",!eligibility(m)||s.mode===m,"alt",m+"Btn")+'<div class="hint '+(eligibility(m)?"green":"muted")+'">'+esc(reason(m))+'</div></div>').join("")}</div>
+ ${s.mode!=="normal"?btn("Revenir aux attaques normales","change(()=>{s.mode='normal';s.weapon=s.main;clearChecks()})"):''}
+ <hr><div class="title-row"><h3>${esc(attacksLabel)}</h3><span class="pill">${esc(modeNames[s.mode])}</span></div>
+ <label>Arme <select id="attackWeapon" onchange="selectWeapon(this.value)">${a.map(w=>opt(w,W[w].name,s.weapon)).join("")}</select></label>
+ ${d.w.thrown&&!["reaction","frenzy","gwm"].includes(s.mode)?check("thrown","Lancer l’arme ("+d.w.range+")",s.thrown,"setCheck('thrown',this.checked)"):''}
+ ${d.w.versatile&&!s.shield&&s.off==="none"?check("twoHand","Utiliser à deux mains (Versatile)",s.twoHand,"setCheck('twoHand',this.checked)"):''}
+ ${s.mode!=="reaction"?check("reckless","Reckless Attack (à décider à la première attaque du tour)",s.reckless,"reckless(this.checked)",s.attackDeclared||s.turnEnded||!canAct()):''}
+ ${d.w.heavy&&d.melee?check("gwm","Great Weapon Master −5 / +10",s.gwm,"setCheck('gwm',this.checked)"):''}
+ ${s.mode!=="reaction"&&!d.unarmed?check("kill","Cette attaque réduit une créature à 0 HP (si touche)",s.kill,"setCheck('kill',this.checked)"):''}
+ <div class="preview"><small>Jet d’attaque</small><div id="attackFormula" class="formula">${esc(d.atk)}</div>
+ ${d.advantage&&d.dis?'<p class="warn">Advantage et Disadvantage s’annulent : jet normal.</p>':d.advantage?'<p class="green">Advantage — 2d20, garder le meilleur.</p>':d.dis?'<p class="warn">Disadvantage — Exhaustion ≥ 3.</p>':''}
+ ${s.invisible?'<small>Invisible : vérifier Advantage / visibilité et les règles d’annulation avec le MJ.</small>':''}
+ <small>Dégâts si touche · ${esc(d.w.type)}${d.tattoo?" + Force":""}</small><div id="damageFormula" class="formula">${esc(d.formula)}</div>
+ <div class="muted">Total : ${d.die?esc(d.weaponDice+(d.fixed?" + "+d.fixed:"")):esc(1+d.fixed)}${d.tattoo?" + 1d6 Force":""}</div>
+ <div class="detail"><span>${esc(d.w.name)}</span><b>${d.weaponDice}${d.mod?" + "+d.mod:""}${d.magic?" + "+d.magic:""}</b></div>
+ ${s.bracelet&&!d.mod?'<div class="detail"><span>STR (attaque secondaire)</span><b>+0 dégâts</b></div>':''}
+ ${d.rage?'<div class="detail"><span>Rage</span><b>+2</b></div>':''}${d.gwm?'<div class="detail"><span>Great Weapon Master</span><b>+10</b></div>':''}${d.tattoo?'<div class="detail"><span>Eldritch Maul (Force)</span><b>+1d6</b></div>':''}
+ <div class="detail"><span>Critique (dés doublés)</span><b id="criticalFormula">${esc(attackDetails(true).formula)}</b></div>
+ <small>${d.melee?(s.tattoo?"Portée de mêlée : jusqu’à 15 ft.":"Portée de mêlée : 5 ft."):"Attaque lancée : ni Rage +2 ni Advantage de Reckless."}${s.mode==="dual"?" · Pas de modificateur de STR aux dégâts de la Bonus Action.":""}${d.unarmed?" · Magical Strikes passif." : d.w.silver?" · Silvered.":""}</small></div>
+ <div class="actionline">${btn("Confirmer touche ("+(s.mode==="normal"?(s.attackLeft?(3-s.attackLeft)+"/2":"—"):"1/1")+")","resolve('hit')",!modeValid,"primary","hitBtn")}${btn("Attaque manquée ("+(s.mode==="normal"?(s.attackLeft?(3-s.attackLeft)+"/2":"—"):"1/1")+")","resolve('miss')",!modeValid,"","missBtn")}${btn("Coup critique ("+(s.mode==="normal"?(s.attackLeft?(3-s.attackLeft)+"/2":"—"):"1/1")+")","resolve('crit')",!modeValid,"alt","critBtn")}</div>
+ ${s.mode==="normal"?'<div class="buttons" style="margin-top:8px">'+btn("Grapple","grapple('Grapple')",!modeValid)+btn("Shove","grapple('Shove')",!modeValid)+'</div>':''}
+ ${s.last?'<div class="success-panel" role="status">'+esc(s.last)+'</div>':''}
+ </section>
+ <div class="grid"><section><h2>Consommables de combat</h2><label>Total du jet de soin <input id="potionHeal" type=number min=1 placeholder="HP"></label><div class="buttons">${btn("Greater · 4d4+4 ("+s.potions.greater+")","potion('greater')",!bonusFree()||!s.potions.greater)}${btn("Superior · 8d4+8 ("+s.potions.superior+")","potion('superior')",!bonusFree()||!s.potions.superior)}${btn("Potion of Invisibility ("+s.potions.invisibility+")","consume('invisibility')",disabled||!!s.action||!s.potions.invisibility)}${btn("Dust of Disappearance ("+s.potions.dust+")","consume('dust')",disabled||!!s.action||!s.potions.dust)}</div><small>Soins : Bonus Action (règle maison). Les autres consommables : Action. Poussière : effets de groupe validés par le MJ.</small></section>
+ <section><h2>Tours adverses</h2>${btn("Opportunity Attack — préparer","prepare('reaction')",!eligibility("reaction"),"","reactionBtn")}<p class="hint">La Reaction ne consomme pas l’Action. Cliquer Fin du tour avant les tours ennemis. Déclencheur à valider par le MJ; résoudre l’attaque dans le panneau précédent. Reckless ne donne pas Advantage à cette attaque hors tour.</p><p><b>Saving Throws</b> · STR +${str()+C.prof} · CON +5 · DEX +1. ${s.rage?"STR Advantage (annulé si Disadvantage); ":""}Danger Sense : DEX Advantage contre les effets visibles, si admissible. ${s.ex>=3?"Disadvantage aux saves (annule un Advantage).":""}</p><small>Initiative : +1 avec Advantage (Feral Instinct); Exhaustion ≥1 annule cet Advantage.</small></section></div>
+ <section><h2>Journal</h2><div id="log">${esc(s.log.slice(0,40).join("\n")||"Aucune action enregistrée.")}</div><details><summary>Rappels / limites</summary><ul class="rule-list"><li>Les jets et les cibles sont décidés par le joueur et le MJ. Seuls les modificateurs et ressources sont calculés ici.</li><li>Weapon Mastery 2024 ignorée; Splint personnalisée Medium Armor AC 17; tatouage supposé harmonisé; Quarterstaff ordinaire.</li><li>GWM : critique ou élimination avec une arme de mêlée pendant son tour; attaque bonus en mêlée. Pas de quatrième attaque avec Frenzy ou Two-Weapon Fighting.</li><li>Les états, portée, couvert, autres sources d’Advantage/Disadvantage et manipulations d’équipement restent sous contrôle du MJ.</li><li>Le bouton Reset termine la Rage mais conserve les autres effets. Utiliser le temps écoulé hors combat pour leur durée. Long Rest : Exhaustion -1 si nourriture et eau.</li></ul></details></section>
+ <small>Sauvegarde locale sur cet appareil · D&D Beyond reste la fiche de référence.</small>`;
+}
+normalize();render();
+if(location.protocol!=="file:"&&"serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(console.error);
+</script>
+</body>
+</html>
